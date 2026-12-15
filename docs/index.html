@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SaveFrom Lokal | Pengunduh Video YouTube di Komputer Anda</title>
+  <meta name="description" content="Aplikasi web lokal gratis tanpa iklan untuk mengunduh video YouTube hingga 4K 60 fps dan audio MP3 langsung di komputer Anda.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23009e57'/%3E%3Cpath d='M12 6.5v9m0 0-3.75-3.75M12 15.5l3.75-3.75M7.5 18h9' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="#beranda" class="brand" aria-label="SaveFrom Lokal beranda">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect width="24" height="24" rx="7" fill="currentColor"></rect>
+            <path d="M12 6.5V15.5M12 15.5L8.25 11.75M12 15.5L15.75 11.75M7.5 18H16.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </span>
+        <span class="brand-text">SaveFrom <span class="brand-sub">Lokal</span></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Navigasi utama">
+        <a href="#pratinjau" class="nav-link">Pratinjau</a>
+        <a href="#fitur" class="nav-link">Fitur</a>
+        <a href="#panduan" class="nav-link">Cara pasang</a>
+        <a href="#faq" class="nav-link">FAQ</a>
+      </nav>
+
+      <a href="#panduan" class="header-repo-link" id="headerRepoLink">
+        <span>Panduan cepat</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-stage" id="beranda">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <h1>Unduh Video YouTube Langsung dari Komputer Anda</h1>
+          <p class="hero-subtitle">Aplikasi web lokal gratis tanpa iklan untuk menyimpan video YouTube hingga 4K 60 fps dan audio MP3 langsung ke komputer.</p>
+          <div class="hero-action">
+            <a href="./savefrom-lokal.zip" download="savefrom-lokal.zip" class="primary-cta" id="downloadBundleBtn">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+              <span>Unduh SaveFrom Lokal (.zip)</span>
+            </a>
+            <p class="hero-meta">Windows, macOS, dan Linux · Berjalan lokal dengan yt-dlp dan FFmpeg · Gratis dan sumber terbuka</p>
+          </div>
+        </div>
+
+        <!-- Interactive Live Preview Workbench -->
+        <div class="preview-shell" id="pratinjau" aria-label="Pratinjau interaktif antarmuka SaveFrom Lokal">
+          <div class="preview-chrome">
+            <div class="window-dots" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <div class="address-bar">http://127.0.0.1:8765</div>
+            <div class="sample-switcher" role="tablist" aria-label="Pilih contoh video pratinjau">
+              <button type="button" role="tab" class="sample-tab is-active" aria-selected="true" data-sample="4k">Video 4K</button>
+              <button type="button" role="tab" class="sample-tab" aria-selected="false" data-sample="shorts">Shorts</button>
+              <button type="button" role="tab" class="sample-tab" aria-selected="false" data-sample="music">Musik MP3</button>
+            </div>
+          </div>
+
+          <div class="preview-body">
+            <div class="mock-url-bar">
+              <span class="mock-url-text" id="demoUrlText">https://www.youtube.com/watch?v=aqz-KE-bpKQ</span>
+              <span class="mock-url-action" aria-hidden="true">Unduh</span>
+            </div>
+
+            <div class="mock-result">
+              <div class="mock-overview">
+                <div class="mock-thumb" id="demoThumb"></div>
+                <h2 class="mock-title" id="demoTitle"></h2>
+                <p class="mock-channel" id="demoChannel"></p>
+                <p class="mock-stats" id="demoStats"></p>
+              </div>
+
+              <div class="mock-formats">
+                <div class="mock-quick-row">
+                  <label for="demoQuickSelect" class="sr-only">Pilih kualitas cepat pratinjau</label>
+                  <div class="select-wrap">
+                    <select id="demoQuickSelect" class="quick-select"></select>
+                    <svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                  </div>
+                  <button type="button" class="mock-primary-btn" id="demoQuickBtn">Coba unduh</button>
+                </div>
+
+                <div class="format-tabs" role="tablist" aria-label="Kategori format pratinjau">
+                  <button type="button" role="tab" class="format-tab is-active" aria-selected="true" id="demoTabVideo" data-kind="video">Video (MP4)</button>
+                  <button type="button" role="tab" class="format-tab" aria-selected="false" id="demoTabAudio" data-kind="audio">Audio (MP3 / M4A)</button>
+                </div>
+
+                <table class="format-table" aria-label="Daftar kualitas pada pratinjau">
+                  <thead>
+                    <tr>
+                      <th scope="col">Kualitas</th>
+                      <th scope="col">Format</th>
+                      <th scope="col">Ukuran</th>
+                      <th scope="col" class="col-action">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="demoTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="demo-progress-bar" id="demoProgressBox" hidden aria-live="polite">
+              <div class="demo-progress-head">
+                <strong id="demoProgressTitle"></strong>
+                <span id="demoProgressStatus"></span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="demoProgressFill"></div>
+              </div>
+              <p class="demo-progress-note" id="demoProgressNote" hidden>
+                Ini adalah simulasi tampilan. Untuk mengunduh video sungguhan ke komputer Anda, klik tombol <strong>Unduh SaveFrom Lokal (.zip)</strong> di atas lalu jalankan secara lokal.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features-section" id="fitur">
+      <div class="container">
+        <h2>Dirancang agar cepat, bersih, dan tetap stabil</h2>
+        <p class="section-intro">Tidak perlu lagi bergantung pada situs pengunduh daring yang penuh iklan atau sering gagal memuat resolusi tinggi.</p>
+
+        <div class="features-grid">
+          <div class="feature-item">
+            <h3>Video tajam hingga resolusi 4K</h3>
+            <p>Mengambil aliran video 1080p, 2K, dan 4K 60 fps lalu menggabungkannya dengan audio jernih secara otomatis ke MP4 menggunakan FFmpeg lokal.</p>
+          </div>
+          <div class="feature-item">
+            <h3>Konversi langsung ke audio MP3</h3>
+            <p>Simpan lagu, ceramah, atau podcast YouTube ke MP3 320 kbps, 192 kbps, 128 kbps, atau file M4A asli tanpa aplikasi konverter tambahan.</p>
+          </div>
+          <div class="feature-item">
+            <h3>Bebas iklan dan batas kecepatan</h3>
+            <p>Semua proses berjalan langsung di komputer Anda dengan kecepatan koneksi internet sendiri tanpa antrean server atau jendela pop-up.</p>
+          </div>
+          <div class="feature-item">
+            <h3>Privasi penuh dan akses folder instan</h3>
+            <p>Riwayat unduhan tersimpan lokal di perangkat Anda, lengkap dengan progres real-time dan tombol Buka folder yang langsung menyorot file hasil unduhan.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="install-section" id="panduan">
+      <div class="container">
+        <div class="install-head">
+          <div>
+            <h2>Cara pasang dan jalankan</h2>
+            <p class="section-intro">Cukup siapkan sekali, setelah itu buka aplikasi kapan saja dengan satu klik.</p>
+          </div>
+
+          <div class="os-tabs" role="tablist" aria-label="Pilih sistem operasi">
+            <button type="button" role="tab" class="os-tab is-active" aria-selected="true" data-os="windows">Windows</button>
+            <button type="button" role="tab" class="os-tab" aria-selected="false" data-os="macos">macOS</button>
+            <button type="button" role="tab" class="os-tab" aria-selected="false" data-os="linux">Linux</button>
+          </div>
+        </div>
+
+        <ol class="install-steps">
+          <li class="install-step">
+            <span class="step-num">1</span>
+            <div class="step-content">
+              <h3>Unduh dan ekstrak paket ZIP</h3>
+              <p>Klik tombol <strong>Unduh SaveFrom Lokal (.zip)</strong> di bagian atas halaman, lalu ekstrak folder <code>savefrom-lokal</code> ke lokasi pilihan Anda.</p>
+            </div>
+          </li>
+
+          <li class="install-step">
+            <span class="step-num">2</span>
+            <div class="step-content">
+              <h3>Pastikan Python 3 dan FFmpeg sudah terpasang</h3>
+              <p id="osPrereqDesc">Jika komputer Windows Anda belum memiliki Python atau FFmpeg, jalankan perintah berikut di PowerShell atau Terminal:</p>
+              <div class="command-box">
+                <code id="osPrereqCmd">winget install Python.Python.3.12 Gyan.FFmpeg</code>
+                <button type="button" class="copy-cmd-btn" data-copy-target="osPrereqCmd">Salin</button>
+              </div>
+            </div>
+          </li>
+
+          <li class="install-step">
+            <span class="step-num">3</span>
+            <div class="step-content">
+              <h3 id="osRunHeading">Klik dua kali start.bat</h3>
+              <p id="osRunDesc">Pada pemakaian pertama, skrip akan otomatis memasang dependensi Python (`fastapi`, `uvicorn`, `yt-dlp`) ke lingkungan terisolasi lalu membuka browser di <code>http://127.0.0.1:8765</code>.</p>
+              <div class="command-box" id="osRunCmdWrap" hidden>
+                <code id="osRunCmd">./start.sh</code>
+                <button type="button" class="copy-cmd-btn" data-copy-target="osRunCmd">Salin</button>
+              </div>
+            </div>
+          </li>
+        </ol>
+
+        <div class="install-cta-row">
+          <a href="./savefrom-lokal.zip" download="savefrom-lokal.zip" class="primary-cta">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span>Unduh SaveFrom Lokal (.zip)</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq-section" id="faq">
+      <div class="container">
+        <h2>Pertanyaan yang sering diajukan</h2>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Mengapa aplikasi ini dijalankan di komputer lokal, bukan langsung di halaman web ini?</summary>
+            <p>GitHub Pages hanya melayani file statis dan browser membatasi akses langsung ke aliran video YouTube. Dengan berjalan di komputer Anda sendiri memakai yt-dlp dan FFmpeg, unduhan 1080p hingga 4K serta konversi MP3 berjalan penuh tanpa batasan server maupun risiko pemblokiran IP massal.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Apakah SaveFrom Lokal gratis dan aman digunakan?</summary>
+            <p>Ya, seluruh kode sumbernya terbuka dan hanya berjalan di alamat lokal <code>127.0.0.1:8765</code> pada komputer Anda sendiri. Tidak ada iklan, pelacak, atau pengiriman riwayat unduhan ke server pihak ketiga.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Format tautan YouTube apa saja yang didukung?</summary>
+            <p>Aplikasi mendukung tautan standar <code>youtube.com/watch?v=...</code>, tautan pendek <code>youtu.be/...</code>, YouTube Shorts, YouTube Music, maupun menempel langsung ID video sepanjang 11 karakter.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Bagaimana jika suatu saat unduhan YouTube gagal karena pembaruan YouTube?</summary>
+            <p>Di dalam folder aplikasi tersedia skrip <code>update-ytdlp.bat</code> (Windows) dan <code>update-ytdlp.sh</code> (macOS/Linux). Cukup jalankan skrip tersebut untuk memperbarui mesin yt-dlp ke versi terbaru.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-note">SaveFrom Lokal · Pengunduh video YouTube lokal berbasis yt-dlp dan FFmpeg.</p>
+      <p class="footer-links">
+        <a href="./savefrom-lokal.zip" download="savefrom-lokal.zip">Unduh paket ZIP</a>
+        <span aria-hidden="true">·</span>
+        <a href="#panduan" id="footerRepoLink">Cara pasang</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
