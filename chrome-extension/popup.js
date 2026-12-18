@@ -5,6 +5,7 @@
     mode: "server", // "server" | "browser"
     kindTab: "video", // "video" | "audio"
     apiBase: "http://127.0.0.1:8765",
+    clientId: "",
     serverOnline: false,
     canOpenFolder: false,
     activeTabId: null,
@@ -59,6 +60,95 @@
     });
   }
 
+  function normalizeApiBase(raw) {
+    const val = String(raw || "").trim().replace(/\/+$/, "");
+    if (!val) return "http://127.0.0.1:8765";
+    if (/^https?:\/\//i.test(val)) return val;
+    if (/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(val)) return `http://${val}`;
+    return `https://${val}`;
+  }
+
+  function detectTargetAddressSpace(baseUrl) {
+    try {
+      const host = new URL(baseUrl).hostname.toLowerCase();
+      if (host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]") {
+        return "loopback";
+      }
+      if (
+        /^10\.\d+\.\d+\.\d+$/.test(host) ||
+        /^192\.168\.\d+\.\d+$/.test(host) ||
+        /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(host)
+      ) {
+        return "local";
+      }
+    } catch (_) {
+      // ignore
+    }
+    return null;
+  }
+
+  async function directPopupApiRequest(path, options = {}) {
+    const base = normalizeApiBase(options.apiBase || state.apiBase);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), options.timeoutMs || 25000);
+    try {
+      const headers = {
+        ...(state.clientId ? { "X-Marco-Client": state.clientId } : {}),
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+      };
+      const fetchOpts = {
+        method: options.method || "GET",
+        headers,
+        body: options.body ? JSON.stringify(options.body) : undefined,
+        signal: controller.signal,
+      };
+      const addrSpace = detectTargetAddressSpace(base);
+      if (addrSpace) fetchOpts.targetAddressSpace = addrSpace;
+
+      let res;
+      try {
+        res = await fetch(`${base}${path}`, fetchOpts);
+      } catch (firstErr) {
+        if (addrSpace && firstErr && firstErr.name !== "AbortError") {
+          delete fetchOpts.targetAddressSpace;
+          res = await fetch(`${base}${path}`, fetchOpts);
+        } else {
+          throw firstErr;
+        }
+      }
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        return { ok: false, status: res.status, error: (data && data.detail) || `HTTP ${res.status}`, apiBase: base };
+      }
+      return { ok: true, status: res.status, data, apiBase: base };
+    } catch (err) {
+      return {
+        ok: false,
+        status: 0,
+        error: "Server Marco Tube tidak aktif atau tidak dapat dijangkau.",
+        apiBase: base,
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function apiRequest(path, options = {}) {
+    const res = await sendMsg({
+      type: "API_REQUEST",
+      path,
+      method: options.method || "GET",
+      body: options.body,
+      apiBase: options.apiBase,
+      timeoutMs: options.timeoutMs,
+    });
+    if (res.ok || (res.status && res.status !== 0)) {
+      return res;
+    }
+    // Fallback to direct popup fetch (triggers Chrome Local Network Access permission if needed)
+    return directPopupApiRequest(path, options);
+  }
+
   function showToast(msg) {
     el.toast.textContent = msg;
     el.toast.hidden = false;
@@ -71,11 +161,17 @@
   function showError(msg) {
     el.errorBox.textContent = msg;
     el.errorBox.hidden = !msg;
+    if (msg) {
+      el.statusBox.hidden = true;
+    }
   }
 
   function showStatus(msg) {
     el.statusBox.textContent = msg;
     el.statusBox.hidden = !msg;
+    if (msg) {
+      el.errorBox.hidden = true;
+    }
   }
 
   function isYouTubeVideoUrl(url) {
@@ -301,7 +397,7 @@
 
   async function refreshQueue() {
     if (!state.serverOnline) return;
-    const res = await sendMsg({ type: "API_REQUEST", path: "/api/downloads" });
+    const res = await apiRequest("/api/downloads");
     if (!res.ok || !res.data) return;
 
     let hasActive = false;
@@ -335,9 +431,7 @@
     showStatus("Memeriksa format video lewat Marco Tube...");
     el.inspectBtn.disabled = true;
 
-    const res = await sendMsg({
-      type: "API_REQUEST",
-      path: "/api/inspect",
+    const res = await apiRequest("/api/inspect", {
       method: "POST",
       body: { url: clean },
     });
@@ -385,9 +479,7 @@
     if (!video || !fmt) return;
     showError("");
 
-    const res = await sendMsg({
-      type: "API_REQUEST",
-      path: "/api/downloads",
+    const res = await apiRequest("/api/downloads", {
       method: "POST",
       body: {
         url: video.url,
@@ -414,9 +506,7 @@
   }
 
   async function checkBackendHealth(customBase) {
-    const res = await sendMsg({
-      type: "API_REQUEST",
-      path: "/api/health",
+    const res = await apiRequest("/api/health", {
       apiBase: customBase,
       timeoutMs: 4000,
     });
@@ -435,8 +525,9 @@
 
   async function init() {
     const cfg = await sendMsg({ type: "GET_CONFIG" });
-    if (cfg.ok && cfg.apiBase) {
-      state.apiBase = cfg.apiBase;
+    if (cfg.ok) {
+      if (cfg.apiBase) state.apiBase = cfg.apiBase;
+      if (cfg.clientId) state.clientId = cfg.clientId;
     }
 
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -482,7 +573,10 @@
     if (!raw) return;
     el.serverSaveBtn.disabled = true;
     el.serverSaveBtn.textContent = "Mengecek...";
-    const res = await sendMsg({ type: "SET_API_BASE", apiBase: raw });
+    let res = await sendMsg({ type: "SET_API_BASE", apiBase: raw });
+    if (!res.ok && (!res.status || res.status === 0)) {
+      res = await directPopupApiRequest("/api/health", { apiBase: raw, timeoutMs: 6000 });
+    }
     el.serverSaveBtn.disabled = false;
     el.serverSaveBtn.textContent = "Sambungkan";
 
@@ -540,7 +634,7 @@
   }
 
   el.openFolderBtn.addEventListener("click", async () => {
-    const res = await sendMsg({ type: "API_REQUEST", path: "/api/open-folder", method: "POST", body: {} });
+    const res = await apiRequest("/api/open-folder", { method: "POST", body: {} });
     if (res.ok) showToast("Membuka folder download.");
   });
 

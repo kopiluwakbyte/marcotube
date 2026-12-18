@@ -296,6 +296,25 @@ async function inspectTabDirectly(tabId) {
   };
 }
 
+function detectTargetAddressSpace(baseUrl) {
+  try {
+    const host = new URL(baseUrl).hostname.toLowerCase();
+    if (host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]") {
+      return "loopback";
+    }
+    if (
+      /^10\.\d+\.\d+\.\d+$/.test(host) ||
+      /^192\.168\.\d+\.\d+$/.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(host)
+    ) {
+      return "local";
+    }
+  } catch (_) {
+    // ignore
+  }
+  return null;
+}
+
 async function proxyBackendRequest(path, options = {}) {
   const { apiBase, clientId } = await getConfig();
   const base = options.apiBase ? normalizeApiBase(options.apiBase) : apiBase;
@@ -308,12 +327,28 @@ async function proxyBackendRequest(path, options = {}) {
       "X-Marco-Client": clientId,
       ...(options.body ? { "Content-Type": "application/json" } : {}),
     };
-    const res = await fetch(`${base}${path}`, {
+    const fetchOpts = {
       method: options.method || "GET",
       headers,
       body: options.body ? JSON.stringify(options.body) : undefined,
       signal: controller.signal,
-    });
+    };
+    const addrSpace = detectTargetAddressSpace(base);
+    if (addrSpace) {
+      fetchOpts.targetAddressSpace = addrSpace;
+    }
+
+    let res;
+    try {
+      res = await fetch(`${base}${path}`, fetchOpts);
+    } catch (firstErr) {
+      if (addrSpace && firstErr && firstErr.name !== "AbortError") {
+        delete fetchOpts.targetAddressSpace;
+        res = await fetch(`${base}${path}`, fetchOpts);
+      } else {
+        throw firstErr;
+      }
+    }
     const text = await res.text();
     let data = null;
     try {

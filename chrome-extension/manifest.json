@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Marco Tube",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Download video YouTube langsung dari Chrome (mode browser tanpa server atau mode penuh 4K & MP3 lewat server Marco Tube).",
   "icons": {
     "16": "icons/icon16.png",
@@ -31,6 +31,8 @@
   "host_permissions": [
     "https://*.youtube.com/*",
     "https://*.googlevideo.com/*",
+    "http://127.0.0.1:8765/*",
+    "http://localhost:8765/*",
     "http://127.0.0.1/*",
     "http://localhost/*"
   ],
