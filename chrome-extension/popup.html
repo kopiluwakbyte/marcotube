@@ -21,14 +21,14 @@
   <main class="ext-main">
     <section class="card server-card" id="serverCard" hidden>
       <div class="server-card__head">
-        <span class="card-title">Server backend Marco Tube</span>
-        <span class="mono-badge" id="serverStateBadge">Offline</span>
+        <span class="card-title">Server Marco Tube (opsional)</span>
+        <span class="mono-badge" id="serverStateBadge">Tidak dipakai</span>
       </div>
       <form class="server-form" id="serverForm" novalidate>
         <input type="url" id="serverInput" class="text-input mono" placeholder="http://127.0.0.1:8765 atau https://..." autocomplete="off" spellcheck="false">
         <button type="submit" class="pill-btn pill-btn--primary" id="serverSaveBtn">Sambungkan</button>
       </form>
-      <p class="hint-text" id="serverHint">Dipakai untuk 1080p–4K MP4 dan MP3 320 kbps. Tanpa server, pakai mode Browser langsung.</p>
+      <p class="hint-text">Hanya perlu jika ingin merge video 1080p–4K + audio atau konversi MP3 320 kbps lewat server.</p>
     </section>
 
     <form class="url-form" id="inspectForm" novalidate>
@@ -37,8 +37,8 @@
     </form>
 
     <div class="mode-bar" role="tablist" aria-label="Pilih mode download">
-      <button type="button" role="tab" class="mode-tab is-active" id="modeServerBtn" data-mode="server" aria-selected="true">Server 4K &amp; MP3</button>
-      <button type="button" role="tab" class="mode-tab" id="modeBrowserBtn" data-mode="browser" aria-selected="false">Browser langsung</button>
+      <button type="button" role="tab" class="mode-tab is-active" id="modeBrowserBtn" data-mode="browser" aria-selected="true">Browser langsung</button>
+      <button type="button" role="tab" class="mode-tab" id="modeServerBtn" data-mode="server" aria-selected="false">Server 4K &amp; MP3</button>
     </div>
 
     <div class="notice notice--error" id="errorBox" hidden role="alert"></div>
@@ -53,7 +53,13 @@
         </div>
       </div>
 
-      <div class="subtabs" id="kindTabs" hidden>
+      <div class="subtabs subtabs--3" id="browserKindTabs" hidden>
+        <button type="button" class="subtab is-active" id="bTabProgBtn" data-bkind="progressive">Video + Audio</button>
+        <button type="button" class="subtab" id="bTabAudioBtn" data-bkind="audio">Audio</button>
+        <button type="button" class="subtab" id="bTabVideoBtn" data-bkind="videoOnly">Video saja</button>
+      </div>
+
+      <div class="subtabs" id="serverKindTabs" hidden>
         <button type="button" class="subtab is-active" id="tabVideoBtn" data-kind="video">Video MP4</button>
         <button type="button" class="subtab" id="tabAudioBtn" data-kind="audio">Audio MP3 / M4A</button>
       </div>

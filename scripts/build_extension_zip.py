@@ -12,6 +12,7 @@ ARCHIVE_PREFIX = "marco-tube-chrome-extension"
 
 ALLOWED_FILES = [
     "manifest.json",
+    "rules.json",
     "background.js",
     "content.js",
     "content.css",

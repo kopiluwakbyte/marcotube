@@ -318,15 +318,22 @@ button {
   width: fit-content;
 }
 
+.subtabs--3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+}
+
 .subtab {
   height: 28px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .subtab.is-active {

@@ -29,7 +29,7 @@
     const rect = anchor.getBoundingClientRect();
     const popW = 348;
     const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.left));
-    const top = Math.min(window.innerHeight - 120, rect.bottom + 8);
+    const top = Math.min(window.innerHeight - 140, rect.bottom + 8);
     pop.style.left = `${left}px`;
     pop.style.top = `${Math.max(12, top)}px`;
   }
@@ -103,86 +103,81 @@
     document.body.appendChild(pop);
     positionPopover(pop, anchor);
 
-    // 1. Try Marco Tube server first for full 4K & MP3 320 kbps
-    const health = await sendMsg({ type: "API_REQUEST", path: "/api/health", timeoutMs: 2500 });
-    if (health.ok && health.data && health.data.status === "ok") {
-      badge.textContent = "Server 4K & MP3";
-      const inspected = await sendMsg({
-        type: "API_REQUEST",
-        path: "/api/inspect",
-        method: "POST",
-        body: { url: window.location.href },
-      });
-
-      body.innerHTML = "";
-      if (!inspected.ok || !inspected.data) {
-        const errP = document.createElement("p");
-        errP.className = "mt-ext-pop-msg mt-ext-pop-msg--err";
-        errP.textContent = inspected.error || "Gagal membaca video dari server.";
-        body.appendChild(errP);
-        return;
-      }
-
-      const video = inspected.data;
-      const picks = [
-        ...(video.video_formats || []).slice(0, 4),
-        ...(video.audio_formats || []).slice(0, 2),
-      ];
-
-      for (const fmt of picks) {
-        const row = document.createElement("div");
-        row.className = "mt-ext-pop-row";
-
-        const meta = document.createElement("div");
-        meta.className = "mt-ext-pop-fmt";
-        const strong = document.createElement("strong");
-        strong.textContent = `${(fmt.ext || "mp4").toUpperCase()} ${fmt.label}`;
-        const sub = document.createElement("span");
-        const parts = [];
-        if (fmt.fps >= 50) parts.push(`${fmt.fps} fps`);
-        if (fmt.size_text) parts.push(fmt.size_text);
-        sub.textContent = parts.join(" · ");
-        meta.append(strong, sub);
-
-        const dlBtn = document.createElement("button");
-        dlBtn.type = "button";
-        dlBtn.className = "mt-ext-pop-dl";
-        dlBtn.textContent = "Download";
-        dlBtn.addEventListener("click", async () => {
-          dlBtn.disabled = true;
-          dlBtn.textContent = "Mulai...";
-          const started = await sendMsg({
-            type: "API_REQUEST",
-            path: "/api/downloads",
-            method: "POST",
-            body: {
-              url: video.url,
-              title: video.title,
-              thumbnail: video.thumbnail,
-              kind: fmt.kind,
-              quality_label: fmt.short_label || fmt.label,
-              ext: fmt.ext,
-              yt_format: fmt.yt_format,
-              bitrate: fmt.bitrate || null,
-            },
-          });
-          if (!started.ok || !started.data) {
-            dlBtn.disabled = false;
-            dlBtn.textContent = "Gagal";
-            return;
-          }
-          pollServerJob(started.data.job_id, dlBtn);
+    // Only check optional server if user explicitly configured one before
+    const cfg = await sendMsg({ type: "GET_CONFIG" });
+    if (cfg.ok && cfg.serverEnabled) {
+      const health = await sendMsg({ type: "API_REQUEST", path: "/api/health", timeoutMs: 2000 });
+      if (health.ok && health.data && health.data.status === "ok") {
+        badge.textContent = "Server 4K & MP3";
+        const inspected = await sendMsg({
+          type: "API_REQUEST",
+          path: "/api/inspect",
+          method: "POST",
+          body: { url: window.location.href },
         });
+        if (inspected.ok && inspected.data) {
+          body.innerHTML = "";
+          const video = inspected.data;
+          const picks = [
+            ...(video.video_formats || []).slice(0, 4),
+            ...(video.audio_formats || []).slice(0, 2),
+          ];
+          for (const fmt of picks) {
+            const row = document.createElement("div");
+            row.className = "mt-ext-pop-row";
 
-        row.append(meta, dlBtn);
-        body.appendChild(row);
+            const meta = document.createElement("div");
+            meta.className = "mt-ext-pop-fmt";
+            const strong = document.createElement("strong");
+            strong.textContent = `${(fmt.ext || "mp4").toUpperCase()} ${fmt.label}`;
+            const sub = document.createElement("span");
+            const parts = [];
+            if (fmt.fps >= 50) parts.push(`${fmt.fps} fps`);
+            if (fmt.size_text) parts.push(fmt.size_text);
+            sub.textContent = parts.join(" · ");
+            meta.append(strong, sub);
+
+            const dlBtn = document.createElement("button");
+            dlBtn.type = "button";
+            dlBtn.className = "mt-ext-pop-dl";
+            dlBtn.textContent = "Download";
+            dlBtn.addEventListener("click", async () => {
+              dlBtn.disabled = true;
+              dlBtn.textContent = "Mulai...";
+              const started = await sendMsg({
+                type: "API_REQUEST",
+                path: "/api/downloads",
+                method: "POST",
+                body: {
+                  url: video.url,
+                  title: video.title,
+                  thumbnail: video.thumbnail,
+                  kind: fmt.kind,
+                  quality_label: fmt.short_label || fmt.label,
+                  ext: fmt.ext,
+                  yt_format: fmt.yt_format,
+                  bitrate: fmt.bitrate || null,
+                },
+              });
+              if (!started.ok || !started.data) {
+                dlBtn.disabled = false;
+                dlBtn.textContent = "Gagal";
+                return;
+              }
+              pollServerJob(started.data.job_id, dlBtn);
+            });
+
+            row.append(meta, dlBtn);
+            body.appendChild(row);
+          }
+          return;
+        }
       }
-      return;
     }
 
-    // 2. Fallback to zero-server Browser Direct mode (bypasses CORS via chrome.downloads)
+    // Default zero-server Browser langsung mode
     badge.textContent = "Browser langsung";
-    const direct = await sendMsg({ type: "INSPECT_TAB_DIRECT" });
+    const direct = await sendMsg({ type: "INSPECT_BROWSER_DIRECT", url: window.location.href });
     body.innerHTML = "";
 
     if (!direct.ok || !direct.video) {
@@ -193,17 +188,22 @@
       return;
     }
 
-    const streams = direct.streams || [];
-    if (!streams.length) {
+    const g = direct.grouped || { progressive: [], audio: [], videoOnly: [] };
+    const picks = [
+      ...g.progressive.slice(0, 2),
+      ...g.audio.slice(0, 2),
+      ...g.videoOnly.slice(0, 4),
+    ];
+
+    if (!picks.length) {
       const msgP = document.createElement("p");
       msgP.className = "mt-ext-pop-msg";
-      msgP.textContent =
-        "YouTube mengenkripsi stream langsung video ini. Putar video 2–3 detik lalu buka lagi, atau jalankan server Marco Tube untuk 4K & MP3.";
+      msgP.textContent = "Tidak ada stream langsung yang tersedia pada video ini.";
       body.appendChild(msgP);
       return;
     }
 
-    for (const s of streams.slice(0, 8)) {
+    for (const s of picks) {
       const row = document.createElement("div");
       row.className = "mt-ext-pop-row";
 

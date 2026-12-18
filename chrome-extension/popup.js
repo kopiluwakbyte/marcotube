@@ -2,8 +2,9 @@
   "use strict";
 
   const state = {
-    mode: "server", // "server" | "browser"
-    kindTab: "video", // "video" | "audio"
+    mode: "browser", // default zero-server mode: "browser" | "server"
+    browserTab: "progressive", // "progressive" | "audio" | "videoOnly"
+    serverTab: "video", // "video" | "audio"
     apiBase: "http://127.0.0.1:8765",
     clientId: "",
     serverOnline: false,
@@ -19,7 +20,6 @@
   const el = {
     serverToggleBtn: document.getElementById("serverToggleBtn"),
     serverDot: document.getElementById("serverDot"),
-    serverBtnText: document.getElementById("serverBtnText"),
     serverCard: document.getElementById("serverCard"),
     serverStateBadge: document.getElementById("serverStateBadge"),
     serverForm: document.getElementById("serverForm"),
@@ -28,15 +28,19 @@
     inspectForm: document.getElementById("inspectForm"),
     urlInput: document.getElementById("urlInput"),
     inspectBtn: document.getElementById("inspectBtn"),
-    modeServerBtn: document.getElementById("modeServerBtn"),
     modeBrowserBtn: document.getElementById("modeBrowserBtn"),
+    modeServerBtn: document.getElementById("modeServerBtn"),
     errorBox: document.getElementById("errorBox"),
     statusBox: document.getElementById("statusBox"),
     videoCard: document.getElementById("videoCard"),
     videoThumb: document.getElementById("videoThumb"),
     videoTitle: document.getElementById("videoTitle"),
     videoSub: document.getElementById("videoSub"),
-    kindTabs: document.getElementById("kindTabs"),
+    browserKindTabs: document.getElementById("browserKindTabs"),
+    bTabProgBtn: document.getElementById("bTabProgBtn"),
+    bTabAudioBtn: document.getElementById("bTabAudioBtn"),
+    bTabVideoBtn: document.getElementById("bTabVideoBtn"),
+    serverKindTabs: document.getElementById("serverKindTabs"),
     tabVideoBtn: document.getElementById("tabVideoBtn"),
     tabAudioBtn: document.getElementById("tabAudioBtn"),
     formatList: document.getElementById("formatList"),
@@ -71,9 +75,7 @@
   function detectTargetAddressSpace(baseUrl) {
     try {
       const host = new URL(baseUrl).hostname.toLowerCase();
-      if (host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]") {
-        return "loopback";
-      }
+      if (host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]") return "loopback";
       if (
         /^10\.\d+\.\d+\.\d+$/.test(host) ||
         /^192\.168\.\d+\.\d+$/.test(host) ||
@@ -121,7 +123,7 @@
         return { ok: false, status: res.status, error: (data && data.detail) || `HTTP ${res.status}`, apiBase: base };
       }
       return { ok: true, status: res.status, data, apiBase: base };
-    } catch (err) {
+    } catch (_) {
       return {
         ok: false,
         status: 0,
@@ -142,10 +144,7 @@
       apiBase: options.apiBase,
       timeoutMs: options.timeoutMs,
     });
-    if (res.ok || (res.status && res.status !== 0)) {
-      return res;
-    }
-    // Fallback to direct popup fetch (triggers Chrome Local Network Access permission if needed)
+    if (res.ok || (res.status && res.status !== 0)) return res;
     return directPopupApiRequest(path, options);
   }
 
@@ -161,17 +160,13 @@
   function showError(msg) {
     el.errorBox.textContent = msg;
     el.errorBox.hidden = !msg;
-    if (msg) {
-      el.statusBox.hidden = true;
-    }
+    if (msg) el.statusBox.hidden = true;
   }
 
   function showStatus(msg) {
     el.statusBox.textContent = msg;
     el.statusBox.hidden = !msg;
-    if (msg) {
-      el.errorBox.hidden = true;
-    }
+    if (msg) el.errorBox.hidden = true;
   }
 
   function isYouTubeVideoUrl(url) {
@@ -193,52 +188,68 @@
     el.serverStateBadge.classList.toggle("is-online", state.serverOnline);
     el.serverStateBadge.textContent = state.serverOnline
       ? `Aktif · ${state.apiBase.replace(/^https?:\/\//i, "")}`
-      : "Offline";
+      : "Opsional";
     el.serverInput.value = state.apiBase;
     el.openFolderBtn.hidden = !state.canOpenFolder;
   }
 
   function updateModeTabs() {
-    const isServer = state.mode === "server";
-    el.modeServerBtn.classList.toggle("is-active", isServer);
-    el.modeServerBtn.setAttribute("aria-selected", String(isServer));
-    el.modeBrowserBtn.classList.toggle("is-active", !isServer);
-    el.modeBrowserBtn.setAttribute("aria-selected", String(!isServer));
-    el.inspectForm.hidden = !isServer;
+    const isBrowser = state.mode === "browser";
+    el.modeBrowserBtn.classList.toggle("is-active", isBrowser);
+    el.modeBrowserBtn.setAttribute("aria-selected", String(isBrowser));
+    el.modeServerBtn.classList.toggle("is-active", !isBrowser);
+    el.modeServerBtn.setAttribute("aria-selected", String(!isBrowser));
+    el.queueSection.hidden = isBrowser || state.jobs.size === 0;
   }
 
-  function updateKindTabs() {
-    const isVideo = state.kindTab === "video";
-    el.tabVideoBtn.classList.toggle("is-active", isVideo);
-    el.tabAudioBtn.classList.toggle("is-active", !isVideo);
+  function updateSubtabs() {
+    el.bTabProgBtn.classList.toggle("is-active", state.browserTab === "progressive");
+    el.bTabAudioBtn.classList.toggle("is-active", state.browserTab === "audio");
+    el.bTabVideoBtn.classList.toggle("is-active", state.browserTab === "videoOnly");
+
+    el.tabVideoBtn.classList.toggle("is-active", state.serverTab === "video");
+    el.tabAudioBtn.classList.toggle("is-active", state.serverTab === "audio");
   }
 
   function renderFormats() {
     el.formatList.innerHTML = "";
 
-    if (state.mode === "server") {
-      const video = state.serverVideo;
-      if (!video) {
+    if (state.mode === "browser") {
+      const data = state.browserData;
+      if (!data || !data.video) {
         el.videoCard.hidden = true;
         return;
       }
-      el.videoCard.hidden = false;
-      el.kindTabs.hidden = false;
-      el.videoThumb.src = video.thumbnail || "";
-      el.videoTitle.textContent = video.title || "Video YouTube";
-      el.videoSub.textContent = [video.uploader, video.duration_text].filter(Boolean).join(" · ");
 
-      const list = state.kindTab === "video" ? video.video_formats || [] : video.audio_formats || [];
+      el.videoCard.hidden = false;
+      el.browserKindTabs.hidden = false;
+      el.serverKindTabs.hidden = true;
+      el.videoThumb.src = data.video.thumbnail || "";
+      el.videoTitle.textContent = data.video.title || "Video YouTube";
+      el.videoSub.textContent = [data.video.uploader, formatDuration(data.video.duration)].filter(Boolean).join(" · ");
+
+      const grouped = data.grouped || { progressive: [], audio: [], videoOnly: [] };
+      const list = grouped[state.browserTab] || [];
+
+      el.bTabProgBtn.textContent = `Video + Audio (${grouped.progressive.length})`;
+      el.bTabAudioBtn.textContent = `Audio (${grouped.audio.length})`;
+      el.bTabVideoBtn.textContent = `Video saja (${grouped.videoOnly.length})`;
+
       if (!list.length) {
         const empty = document.createElement("p");
         empty.className = "hint-text";
         empty.style.padding = "10px 0";
-        empty.textContent = "Tidak ada format pada kategori ini.";
+        if (state.browserTab === "progressive") {
+          empty.textContent =
+            "YouTube tidak menyediakan MP4 gabungan pada video ini. Pilih tab Audio atau Video saja, atau pakai tab Server 4K & MP3.";
+        } else {
+          empty.textContent = "Tidak ada stream langsung pada kategori ini.";
+        }
         el.formatList.appendChild(empty);
         return;
       }
 
-      for (const fmt of list) {
+      for (const s of list) {
         const row = document.createElement("div");
         row.className = "fmt-row";
 
@@ -246,20 +257,29 @@
         info.className = "fmt-info";
         const label = document.createElement("span");
         label.className = "fmt-label";
-        label.textContent = fmt.label;
+        label.textContent = `${s.ext.toUpperCase()} ${s.label}`;
         const meta = document.createElement("span");
         meta.className = "fmt-meta";
-        const parts = [(fmt.ext || "mp4").toUpperCase()];
-        if (fmt.fps >= 50) parts.push(`${fmt.fps} fps`);
-        if (fmt.size_text) parts.push(fmt.size_text);
-        meta.textContent = parts.join(" · ");
+        meta.textContent = [s.note, s.size_text].filter(Boolean).join(" · ");
         info.append(label, meta);
 
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "pill-btn pill-btn--primary pill-btn--sm";
         btn.textContent = "Download";
-        btn.addEventListener("click", () => startServerDownload(fmt));
+        btn.addEventListener("click", async () => {
+          const res = await sendMsg({
+            type: "DOWNLOAD_URL",
+            url: s.url,
+            filename: `${data.video.title} [${s.label}]`,
+            ext: s.ext,
+          });
+          if (res.ok) {
+            showToast(`Download dimulai: ${s.label}`);
+          } else {
+            showError(res.error || "Gagal memulai download browser.");
+          }
+        });
 
         row.append(info, btn);
         el.formatList.appendChild(row);
@@ -267,30 +287,30 @@
       return;
     }
 
-    // Browser direct mode (no server)
-    const data = state.browserData;
-    if (!data || !data.video) {
+    // Optional server mode (4K merge & MP3 320 kbps)
+    const video = state.serverVideo;
+    if (!video) {
       el.videoCard.hidden = true;
       return;
     }
     el.videoCard.hidden = false;
-    el.kindTabs.hidden = true;
-    el.videoThumb.src = data.video.thumbnail || "";
-    el.videoTitle.textContent = data.video.title || "Video YouTube";
-    el.videoSub.textContent = [data.video.uploader, formatDuration(data.video.duration)].filter(Boolean).join(" · ");
+    el.browserKindTabs.hidden = true;
+    el.serverKindTabs.hidden = false;
+    el.videoThumb.src = video.thumbnail || "";
+    el.videoTitle.textContent = video.title || "Video YouTube";
+    el.videoSub.textContent = [video.uploader, video.duration_text].filter(Boolean).join(" · ");
 
-    const streams = data.streams || [];
-    if (!streams.length) {
+    const list = state.serverTab === "video" ? video.video_formats || [] : video.audio_formats || [];
+    if (!list.length) {
       const empty = document.createElement("p");
       empty.className = "hint-text";
       empty.style.padding = "10px 0";
-      empty.textContent =
-        "YouTube mengenkripsi aliran langsung pada video ini. Putar video 2–3 detik lalu klik tab Browser langsung lagi, atau aktifkan Server Marco Tube untuk 4K & MP3.";
+      empty.textContent = "Tidak ada format pada kategori ini.";
       el.formatList.appendChild(empty);
       return;
     }
 
-    for (const s of streams) {
+    for (const fmt of list) {
       const row = document.createElement("div");
       row.className = "fmt-row";
 
@@ -298,29 +318,20 @@
       info.className = "fmt-info";
       const label = document.createElement("span");
       label.className = "fmt-label";
-      label.textContent = `${s.ext.toUpperCase()} ${s.label}`;
+      label.textContent = fmt.label;
       const meta = document.createElement("span");
       meta.className = "fmt-meta";
-      meta.textContent = [s.note, s.size_text].filter(Boolean).join(" · ");
+      const parts = [(fmt.ext || "mp4").toUpperCase()];
+      if (fmt.fps >= 50) parts.push(`${fmt.fps} fps`);
+      if (fmt.size_text) parts.push(fmt.size_text);
+      meta.textContent = parts.join(" · ");
       info.append(label, meta);
 
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "pill-btn pill-btn--primary pill-btn--sm";
       btn.textContent = "Download";
-      btn.addEventListener("click", async () => {
-        const res = await sendMsg({
-          type: "DOWNLOAD_URL",
-          url: s.url,
-          filename: `${data.video.title} [${s.label}]`,
-          ext: s.ext,
-        });
-        if (res.ok) {
-          showToast(`Download dimulai: ${s.label}`);
-        } else {
-          showError(res.error || "Gagal memulai download browser.");
-        }
-      });
+      btn.addEventListener("click", () => startServerDownload(fmt));
 
       row.append(info, btn);
       el.formatList.appendChild(row);
@@ -332,7 +343,7 @@
       .sort((a, b) => (b.created_at || 0) - (a.created_at || 0))
       .slice(0, 6);
 
-    el.queueSection.hidden = items.length === 0;
+    el.queueSection.hidden = state.mode !== "server" || items.length === 0;
     el.queueList.innerHTML = "";
 
     for (const job of items) {
@@ -416,19 +427,63 @@
     }
   }
 
-  async function inspectViaServer(url) {
-    const clean = (url || "").trim();
+  async function inspectInBrowserMode(rawUrl) {
+    const url = (rawUrl || el.urlInput.value || state.activeTabUrl || "").trim();
+    showError("");
+    if (!url) {
+      state.browserData = null;
+      renderFormats();
+      showStatus("Buka video YouTube atau tempel tautan YouTube di atas lalu klik Periksa.");
+      return;
+    }
+
+    showStatus("Memeriksa stream video langsung di browser...");
+    el.inspectBtn.disabled = true;
+
+    const useTabId = url === state.activeTabUrl ? state.activeTabId : undefined;
+    const res = await sendMsg({
+      type: "INSPECT_BROWSER_DIRECT",
+      url,
+      tabId: useTabId,
+    });
+
+    el.inspectBtn.disabled = false;
+    showStatus("");
+
+    if (!res.ok) {
+      state.browserData = null;
+      renderFormats();
+      showError(res.error || "Gagal membaca video YouTube.");
+      return;
+    }
+
+    state.browserData = res;
+    const g = res.grouped || { progressive: [], audio: [], videoOnly: [] };
+    if (g.progressive.length > 0) state.browserTab = "progressive";
+    else if (g.audio.length > 0) state.browserTab = "audio";
+    else state.browserTab = "videoOnly";
+
+    updateSubtabs();
+    renderFormats();
+  }
+
+  async function inspectViaServer(rawUrl) {
+    const clean = (rawUrl || el.urlInput.value || "").trim();
     if (!clean) {
       showError("Masukkan tautan video YouTube terlebih dahulu.");
       return;
     }
     if (!state.serverOnline) {
-      showError("Server Marco Tube belum aktif. Buka tombol Server atau pindah ke tab Browser langsung.");
-      return;
+      const ok = await checkBackendHealth();
+      if (!ok) {
+        el.videoCard.hidden = true;
+        showError("Server Marco Tube belum tersambung. Klik tombol Server di kanan atas, atau pakai tab Browser langsung.");
+        return;
+      }
     }
 
     showError("");
-    showStatus("Memeriksa format video lewat Marco Tube...");
+    showStatus("Memeriksa format video lewat server Marco Tube...");
     el.inspectBtn.disabled = true;
 
     const res = await apiRequest("/api/inspect", {
@@ -445,32 +500,8 @@
     }
 
     state.serverVideo = res.data;
-    state.kindTab = "video";
-    updateKindTabs();
-    renderFormats();
-  }
-
-  async function inspectViaBrowserTab() {
-    showError("");
-    if (typeof state.activeTabId !== "number" || !isYouTubeVideoUrl(state.activeTabUrl)) {
-      state.browserData = null;
-      renderFormats();
-      showStatus("Buka halaman video YouTube di tab aktif untuk memakai mode Browser langsung.");
-      return;
-    }
-
-    showStatus("Membaca aliran video langsung dari tab YouTube...");
-    const res = await sendMsg({ type: "INSPECT_TAB_DIRECT", tabId: state.activeTabId });
-    showStatus("");
-
-    if (!res.ok) {
-      state.browserData = null;
-      renderFormats();
-      showError(res.error || "Gagal membaca tab YouTube.");
-      return;
-    }
-
-    state.browserData = res;
+    state.serverTab = "video";
+    updateSubtabs();
     renderFormats();
   }
 
@@ -508,7 +539,7 @@
   async function checkBackendHealth(customBase) {
     const res = await apiRequest("/api/health", {
       apiBase: customBase,
-      timeoutMs: 4000,
+      timeoutMs: 3500,
     });
     if (res.ok && res.data && res.data.status === "ok") {
       state.serverOnline = true;
@@ -540,22 +571,16 @@
       }
     }
 
-    const online = await checkBackendHealth();
-    if (online) {
-      state.mode = "server";
-      updateModeTabs();
-      refreshQueue();
-      if (isYouTubeVideoUrl(state.activeTabUrl)) {
-        inspectViaServer(state.activeTabUrl);
-      }
-    } else if (isYouTubeVideoUrl(state.activeTabUrl)) {
-      state.mode = "browser";
-      updateModeTabs();
-      inspectViaBrowserTab();
+    // Default directly to zero-server Browser langsung mode (no Offline warnings!)
+    state.mode = "browser";
+    updateServerHeader();
+    updateModeTabs();
+    updateSubtabs();
+
+    if (isYouTubeVideoUrl(state.activeTabUrl)) {
+      inspectInBrowserMode(state.activeTabUrl);
     } else {
-      state.mode = "server";
-      updateModeTabs();
-      showStatus("Server lokal belum aktif. Jalankan Marco Tube atau buka video YouTube lalu pilih tab Browser langsung.");
+      showStatus("Buka video YouTube atau tempel tautan YouTube di atas lalu klik Periksa.");
     }
   }
 
@@ -588,8 +613,10 @@
       el.serverCard.hidden = true;
       showError("");
       showToast("Terhubung ke server Marco Tube.");
+      state.mode = "server";
+      updateModeTabs();
       refreshQueue();
-      if (state.mode === "server" && el.urlInput.value.trim()) {
+      if (el.urlInput.value.trim()) {
         inspectViaServer(el.urlInput.value.trim());
       }
     } else {
@@ -601,34 +628,56 @@
 
   el.inspectForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    inspectViaServer(el.urlInput.value);
-  });
-
-  el.modeServerBtn.addEventListener("click", () => {
-    state.mode = "server";
-    updateModeTabs();
-    showError("");
-    showStatus("");
-    if (state.serverVideo) {
-      renderFormats();
-    } else if (el.urlInput.value.trim() && state.serverOnline) {
-      inspectViaServer(el.urlInput.value.trim());
-    } else if (!state.serverOnline) {
-      el.videoCard.hidden = true;
-      showStatus("Server Marco Tube sedang offline. Klik tombol Server untuk menyambungkan.");
+    if (state.mode === "browser") {
+      inspectInBrowserMode(el.urlInput.value);
+    } else {
+      inspectViaServer(el.urlInput.value);
     }
   });
 
   el.modeBrowserBtn.addEventListener("click", () => {
     state.mode = "browser";
     updateModeTabs();
-    inspectViaBrowserTab();
+    showError("");
+    showStatus("");
+    if (state.browserData) {
+      renderFormats();
+    } else {
+      inspectInBrowserMode(el.urlInput.value || state.activeTabUrl);
+    }
   });
+
+  el.modeServerBtn.addEventListener("click", async () => {
+    state.mode = "server";
+    updateModeTabs();
+    showError("");
+    showStatus("");
+    const online = await checkBackendHealth();
+    if (online) {
+      refreshQueue();
+      if (state.serverVideo) {
+        renderFormats();
+      } else if (el.urlInput.value.trim()) {
+        inspectViaServer(el.urlInput.value.trim());
+      }
+    } else {
+      el.videoCard.hidden = true;
+      showStatus("Mode ini opsional untuk merge 4K & MP3 320 kbps. Klik tombol Server di kanan atas untuk memasukkan URL server Marco Tube.");
+    }
+  });
+
+  for (const btn of [el.bTabProgBtn, el.bTabAudioBtn, el.bTabVideoBtn]) {
+    btn.addEventListener("click", () => {
+      state.browserTab = btn.dataset.bkind;
+      updateSubtabs();
+      renderFormats();
+    });
+  }
 
   for (const btn of [el.tabVideoBtn, el.tabAudioBtn]) {
     btn.addEventListener("click", () => {
-      state.kindTab = btn.dataset.kind;
-      updateKindTabs();
+      state.serverTab = btn.dataset.kind;
+      updateSubtabs();
       renderFormats();
     });
   }
