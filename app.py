@@ -26,7 +26,7 @@ from downloader import (
 
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="Marco Tube — Pengunduh Video YouTube Lokal", version="1.0.0")
+app = FastAPI(title="Marco Tube — Download Video YouTube Lokal", version="1.0.0")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
@@ -109,7 +109,7 @@ async def api_start_download(req: DownloadRequest) -> dict[str, Any]:
 async def api_get_download(job_id: str) -> dict[str, Any]:
     job = manager.get_job(job_id)
     if not job:
-        raise HTTPException(status_code=404, detail="Unduhan tidak ditemukan.")
+        raise HTTPException(status_code=404, detail="Download tidak ditemukan.")
     return job.to_public_dict()
 
 
@@ -117,7 +117,7 @@ async def api_get_download(job_id: str) -> dict[str, Any]:
 async def api_download_events(job_id: str) -> StreamingResponse:
     job = manager.get_job(job_id)
     if not job:
-        raise HTTPException(status_code=404, detail="Unduhan tidak ditemukan.")
+        raise HTTPException(status_code=404, detail="Download tidak ditemukan.")
 
     loop = asyncio.get_running_loop()
     queue = manager.subscribe(job_id, loop)
@@ -164,7 +164,7 @@ async def api_download_file(job_id: str) -> FileResponse:
 
     target = Path(job.filepath).resolve()
     if DOWNLOAD_DIR.resolve() not in target.parents or not target.is_file():
-        raise HTTPException(status_code=404, detail="File tidak ditemukan di folder unduhan.")
+        raise HTTPException(status_code=404, detail="File tidak ditemukan di folder download.")
 
     media_types = {
         ".mp4": "video/mp4",
@@ -188,7 +188,7 @@ async def api_download_file(job_id: str) -> FileResponse:
 async def api_delete_download(job_id: str, delete_file: bool = Query(default=False)) -> dict[str, Any]:
     ok = manager.cancel_or_delete(job_id, delete_file=delete_file)
     if not ok:
-        raise HTTPException(status_code=404, detail="Unduhan tidak ditemukan.")
+        raise HTTPException(status_code=404, detail="Download tidak ditemukan.")
     return {"ok": True}
 
 

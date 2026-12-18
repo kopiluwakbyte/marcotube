@@ -51,7 +51,7 @@ body {
   font-size: 16px;
   line-height: 1.55;
   color: var(--ink);
-  background: var(--bg);
+  background: var(--surface);
   font-variant-numeric: tabular-nums;
   overflow-x: clip;
 }
@@ -257,6 +257,7 @@ code {
 /* Downloader Workspace */
 .downloader-stage {
   padding: 56px 0 64px;
+  background: var(--bg);
 }
 
 .stage-inner {
@@ -270,20 +271,12 @@ code {
 }
 
 .stage-head h1 {
-  margin: 0 0 12px;
+  margin: 0;
   font-family: var(--font-display);
   font-size: clamp(36px, 4.4vw, 56px);
   font-weight: 500;
   line-height: 1.06;
   letter-spacing: -0.036em;
-}
-
-.stage-subtitle {
-  margin: 0;
-  font-size: 18px;
-  line-height: 1.5;
-  color: var(--muted);
-  max-width: 58ch;
 }
 
 .url-form {
@@ -660,7 +653,7 @@ code {
 
 /* History Section */
 .history-section {
-  padding: 64px 0;
+  padding: 64px 0 72px;
   background: var(--surface);
 }
 
@@ -673,8 +666,7 @@ code {
   flex-wrap: wrap;
 }
 
-.history-section h2,
-.guide-section h2 {
+.history-section h2 {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(26px, 2.6vw, 34px);
@@ -804,61 +796,6 @@ code {
   font-size: 14px;
 }
 
-/* Guide Section */
-.guide-section {
-  padding: 64px 0;
-  background: var(--bg);
-}
-
-.guide-grid {
-  margin-top: 28px;
-  padding-top: 28px;
-  border-top: 1px solid var(--line);
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 32px 48px;
-}
-
-.guide-item h3 {
-  margin: 0 0 6px;
-  font-size: 17px;
-  font-weight: 500;
-}
-
-.guide-item p {
-  margin: 0;
-  font-size: 15px;
-  color: var(--muted);
-  max-width: 54ch;
-}
-
-/* Footer */
-.site-footer {
-  padding: 24px 0;
-  border-top: 1px solid var(--line);
-  background: var(--bg);
-}
-
-.footer-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.footer-brand,
-.footer-engine {
-  margin: 0;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.footer-engine {
-  font-family: var(--font-mono);
-  font-size: 13px;
-}
-
 /* Toast */
 .toast {
   position: fixed;
@@ -887,11 +824,6 @@ code {
 
   .video-overview {
     position: static;
-  }
-
-  .guide-grid {
-    grid-template-columns: 1fr;
-    gap: 24px;
   }
 
   .job-row {

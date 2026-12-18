@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Marco Tube: pengunduh video YouTube lokal</title>
-  <meta name="description" content="Unduh video YouTube hingga 2160p 60 fps dan audio MP3 320 kbps langsung ke komputer Anda di 127.0.0.1:8765.">
+  <title>Marco Tube: download video YouTube lokal</title>
+  <meta name="description" content="Download video YouTube hingga 2160p 60 fps dan audio MP3 320 kbps langsung ke komputer Anda di 127.0.0.1:8765.">
   <meta name="theme-color" content="#f7f7f5">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000000' fill-rule='evenodd' d='M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,23 +22,21 @@
       </a>
 
       <nav class="site-nav" aria-label="Navigasi utama">
-        <a href="#unduh" class="nav-link">Unduh</a>
+        <a href="#download" class="nav-link">Download</a>
         <a href="#riwayat" class="nav-link">Antrean <span class="nav-count" id="navHistoryCount" hidden>0</span></a>
-        <a href="#panduan" class="nav-link">Cara pakai</a>
       </nav>
 
-      <button type="button" class="btn btn--secondary header-folder-btn" id="openFolderTopBtn" title="Buka folder hasil unduhan di komputer">
+      <button type="button" class="btn btn--secondary header-folder-btn" id="openFolderTopBtn" title="Buka folder hasil download di komputer">
         <span>Buka folder</span>
       </button>
     </div>
   </header>
 
   <main id="top">
-    <section class="downloader-stage" id="unduh" aria-labelledby="app-h">
+    <section class="downloader-stage" id="download" aria-labelledby="app-h">
       <div class="wrap stage-inner">
         <div class="stage-head">
-          <h1 id="app-h">Unduh video YouTube di komputer</h1>
-          <p class="stage-subtitle">Tempel tautan YouTube, Shorts, atau YouTube Music untuk memilih resolusi MP4 hingga 2160p atau audio MP3 320 kbps.</p>
+          <h1 id="app-h">Download video YouTube di komputer</h1>
         </div>
 
         <form class="url-form" id="inspectForm" novalidate>
@@ -108,7 +106,7 @@
                   <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
                 </svg>
               </div>
-              <button type="button" class="btn btn--primary quick-dl-btn" id="quickDownloadBtn">Unduh format ini</button>
+              <button type="button" class="btn btn--primary quick-dl-btn" id="quickDownloadBtn">Download format ini</button>
             </div>
 
             <div class="format-tabs" role="tablist" aria-label="Pilih jenis berkas">
@@ -138,54 +136,23 @@
       <div class="wrap">
         <div class="section-header-row">
           <div>
-            <h2 id="history-h">Antrean dan riwayat unduhan</h2>
+            <h2 id="history-h">Antrean dan riwayat download</h2>
             <p class="section-desc" id="downloadDirCaption">Berkas disimpan otomatis ke folder downloads lokal.</p>
           </div>
           <label class="autosave-toggle">
             <input type="checkbox" id="autoSaveToggle">
-            <span>Otomatis salin ke unduhan browser</span>
+            <span>Otomatis salin ke download browser</span>
           </label>
         </div>
 
         <div class="history-empty" id="historyEmpty">
-          <p>Belum ada unduhan di sesi ini. Tempel tautan YouTube di atas untuk memulai unduhan pertama Anda.</p>
+          <p>Belum ada download di sesi ini. Tempel tautan YouTube di atas untuk memulai download pertama Anda.</p>
         </div>
 
         <div class="history-list" id="historyList" hidden></div>
       </div>
     </section>
-
-    <section class="guide-section" id="panduan" aria-labelledby="guide-h">
-      <div class="wrap">
-        <h2 id="guide-h">Cara kerja Marco Tube di komputer Anda</h2>
-        <div class="guide-grid">
-          <div class="guide-item">
-            <h3>Periksa tautan dengan yt-dlp</h3>
-            <p>Marco Tube membaca semua aliran MP4, WebM, dan AAC yang tersedia lalu menyusunnya dari 2160p 60 fps hingga 144p.</p>
-          </div>
-          <div class="guide-item">
-            <h3>Gabungkan 4K dengan FFmpeg lokal</h3>
-            <p>Aliran video beresolusi tinggi dan audio AAC digabungkan tanpa re-encode sehingga berkas cepat selesai dan kompatibel di semua pemutar.</p>
-          </div>
-          <div class="guide-item">
-            <h3>Ekstraksi MP3 hingga 320 kbps</h3>
-            <p>Ubah musik, wawancara, atau podcast YouTube menjadi MP3 320, 192, atau 128 kbps maupun simpan M4A asli tanpa konversi.</p>
-          </div>
-          <div class="guide-item">
-            <h3>Akses langsung di File Explorer</h3>
-            <p>Klik Buka folder pada tiap baris riwayat untuk langsung menyorot berkas hasil unduhan di komputer Anda.</p>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <p class="footer-brand">Marco Tube berjalan lokal di <code>127.0.0.1:8765</code>.</p>
-      <p class="footer-engine" id="engineStatus">Memeriksa mesin lokal...</p>
-    </div>
-  </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 

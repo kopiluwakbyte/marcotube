@@ -41,7 +41,6 @@
     downloadDirCaption: document.getElementById("downloadDirCaption"),
     autoSaveToggle: document.getElementById("autoSaveToggle"),
     openFolderTopBtn: document.getElementById("openFolderTopBtn"),
-    engineStatus: document.getElementById("engineStatus"),
     toast: document.getElementById("toast"),
   };
 
@@ -218,7 +217,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "row-dl-btn";
-      btn.textContent = "Unduh";
+      btn.textContent = "Download";
       btn.addEventListener("click", () => startDownload(fmt));
       tdAction.appendChild(btn);
 
@@ -277,15 +276,15 @@
       });
       const job = await res.json();
       if (!res.ok) {
-        throw new Error(job.detail || "Gagal memulai unduhan.");
+        throw new Error(job.detail || "Gagal memulai download.");
       }
 
       upsertJob(job);
       subscribeJob(job.job_id);
-      showToast(`Memulai unduhan ${fmt.short_label || fmt.label}`);
+      showToast(`Memulai download ${fmt.short_label || fmt.label}`);
       document.getElementById("riwayat").scrollIntoView({ behavior: "smooth", block: "nearest" });
     } catch (err) {
-      showError(err.message || "Gagal memulai unduhan.");
+      showError(err.message || "Gagal memulai download.");
     }
   }
 
@@ -313,7 +312,7 @@
         if (job.status === "completed") {
           es.close();
           state.streams.delete(jobId);
-          showToast(`Selesai diunduh: ${job.filename || job.title}`);
+          showToast(`Download selesai: ${job.filename || job.title}`);
           if (state.autoSaveBrowser) {
             triggerBrowserSave(job.job_id);
           }
@@ -363,7 +362,7 @@
         job.status = "cancelled";
         job.phase = "Dibatalkan";
         upsertJob(job);
-        showToast("Unduhan dibatalkan.");
+        showToast("Download dibatalkan.");
       } else {
         state.jobs.delete(job.job_id);
         renderHistory();
@@ -385,7 +384,7 @@
         const data = await res.json().catch(() => ({}));
         throw new Error(data.detail || "Gagal membuka folder.");
       }
-      showToast(jobId ? "Membuka lokasi file di File Explorer." : "Membuka folder unduhan.");
+      showToast(jobId ? "Membuka lokasi file di File Explorer." : "Membuka folder download.");
     } catch (err) {
       showToast(err.message || "Gagal membuka folder.");
     }
@@ -432,11 +431,11 @@
         statusSpan.textContent = job.file_size_text ? `Selesai · ${job.file_size_text}` : "Selesai";
       } else if (job.status === "failed") {
         statusSpan.classList.add("is-error");
-        statusSpan.textContent = job.error ? `Gagal: ${job.error}` : "Gagal mengunduh";
+        statusSpan.textContent = job.error ? `Gagal: ${job.error}` : "Gagal download";
       } else if (job.status === "cancelled") {
         statusSpan.textContent = "Dibatalkan";
       } else {
-        const details = [job.phase || "Mengunduh..."];
+        const details = [job.phase || "Download..."];
         if (job.progress > 0) details.push(`${Math.round(job.progress)}%`);
         if (job.speed) details.push(job.speed);
         if (job.eta) details.push(`sisa ${job.eta}`);
@@ -517,8 +516,6 @@
         if (state.downloadDir) {
           el.downloadDirCaption.textContent = `Tersimpan otomatis di ${state.downloadDir}`;
         }
-        const ffStatus = health.ffmpeg_available ? "FFmpeg aktif" : "FFmpeg tidak terdeteksi";
-        el.engineStatus.textContent = `yt-dlp ${health.yt_dlp_version} · ${ffStatus}`;
       }
 
       if (dlRes.ok) {
@@ -532,7 +529,7 @@
         renderHistory();
       }
     } catch (_) {
-      el.engineStatus.textContent = "Server lokal siap";
+      // ignore initial offline error
     }
   }
 

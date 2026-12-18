@@ -402,7 +402,7 @@ class DownloadJob:
     yt_format: str
     bitrate: str | None = None
     status: str = "queued"  # queued | downloading | processing | completed | failed | cancelled
-    phase: str = "Menyiapkan unduhan..."
+    phase: str = "Menyiapkan download..."
     progress: float = 0.0
     speed: str = ""
     eta: str = ""
@@ -628,16 +628,16 @@ class DownloadManager:
                 job.status = "downloading"
                 is_merge_video = job.kind == "video" and "+" in job.yt_format
                 if job.kind == "audio":
-                    job.phase = "Mengunduh audio..."
+                    job.phase = "Download audio..."
                     display_pct = raw_pct * 0.92 if job.ext == "mp3" else raw_pct * 0.98
                 elif is_merge_video and stream_index <= 1:
-                    job.phase = "Mengunduh video..."
+                    job.phase = "Download video..."
                     display_pct = raw_pct * 0.85
                 elif is_merge_video:
-                    job.phase = "Mengunduh trek audio..."
+                    job.phase = "Download trek audio..."
                     display_pct = 85.0 + raw_pct * 0.12
                 else:
-                    job.phase = "Mengunduh video..."
+                    job.phase = "Download video..."
                     display_pct = raw_pct * 0.98
 
                 job.progress = round(min(max(display_pct, job.progress), 99.0), 1)
@@ -737,7 +737,7 @@ class DownloadManager:
                 raise DownloadCancelled("Dibatalkan oleh pengguna")
 
             if not resolved or not resolved.is_file():
-                raise RuntimeError("File hasil unduhan tidak ditemukan setelah proses selesai.")
+                raise RuntimeError("File hasil download tidak ditemukan setelah proses selesai.")
 
             job.status = "completed"
             job.phase = "Selesai"
@@ -765,7 +765,7 @@ class DownloadManager:
                 job.phase = "Dibatalkan"
             else:
                 job.status = "failed"
-                job.phase = "Gagal mengunduh"
+                job.phase = "Gagal download"
                 job.error = str(exc).splitlines()[0][:240]
             job.speed = ""
             job.eta = ""
