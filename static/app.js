@@ -7,7 +7,7 @@
     jobs: new Map(),
     streams: new Map(),
     triggeredBrowserSave: new Set(),
-    autoSaveBrowser: localStorage.getItem("sf_auto_save") === "1",
+    autoSaveBrowser: localStorage.getItem("mt_auto_save") === "1",
     downloadDir: "",
   };
 
@@ -69,7 +69,7 @@
   function setInspecting(busy) {
     el.inspectBtn.disabled = busy;
     el.inspectSpinner.hidden = !busy;
-    el.inspectBtnLabel.textContent = busy ? "Memeriksa..." : "Unduh";
+    el.inspectBtnLabel.textContent = busy ? "Memeriksa..." : "Periksa tautan";
     el.loadingPanel.hidden = !busy;
     if (busy) {
       el.resultPanel.hidden = true;
@@ -463,26 +463,26 @@
       if (isActive) {
         const cancelBtn = document.createElement("button");
         cancelBtn.type = "button";
-        cancelBtn.className = "action-btn action-btn-danger";
+        cancelBtn.className = "btn btn--danger";
         cancelBtn.textContent = "Batalkan";
         cancelBtn.addEventListener("click", () => cancelOrDeleteJob(job, false));
         actions.appendChild(cancelBtn);
       } else if (job.status === "completed" && job.file_exists) {
         const saveLink = document.createElement("a");
-        saveLink.className = "action-btn action-btn-primary";
+        saveLink.className = "btn btn--primary";
         saveLink.href = `/api/downloads/${encodeURIComponent(job.job_id)}/file`;
         saveLink.download = job.filename || "";
         saveLink.textContent = "Simpan file";
 
         const folderBtn = document.createElement("button");
         folderBtn.type = "button";
-        folderBtn.className = "action-btn";
+        folderBtn.className = "btn btn--secondary";
         folderBtn.textContent = "Buka folder";
         folderBtn.addEventListener("click", () => openFolder(job.job_id));
 
         const removeBtn = document.createElement("button");
         removeBtn.type = "button";
-        removeBtn.className = "action-btn";
+        removeBtn.className = "btn btn--secondary";
         removeBtn.textContent = "Hapus";
         removeBtn.title = "Hapus dari daftar riwayat";
         removeBtn.addEventListener("click", () => cancelOrDeleteJob(job, false));
@@ -491,7 +491,7 @@
       } else {
         const removeBtn = document.createElement("button");
         removeBtn.type = "button";
-        removeBtn.className = "action-btn";
+        removeBtn.className = "btn btn--secondary";
         removeBtn.textContent = "Hapus";
         removeBtn.addEventListener("click", () => cancelOrDeleteJob(job, false));
         actions.appendChild(removeBtn);
@@ -600,7 +600,7 @@
 
   el.autoSaveToggle.addEventListener("change", () => {
     state.autoSaveBrowser = el.autoSaveToggle.checked;
-    localStorage.setItem("sf_auto_save", state.autoSaveBrowser ? "1" : "0");
+    localStorage.setItem("mt_auto_save", state.autoSaveBrowser ? "1" : "0");
   });
 
   el.openFolderTopBtn.addEventListener("click", () => openFolder(null));

@@ -26,7 +26,7 @@ from downloader import (
 
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="SaveFrom Lokal — YouTube Video Downloader", version="1.0.0")
+app = FastAPI(title="Marco Tube — Pengunduh Video YouTube Lokal", version="1.0.0")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 

@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 downloads/
 history.json
+.taste-skill/
+shots/
 .DS_Store
 Thumbs.db
 *.log

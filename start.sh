@@ -8,14 +8,14 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 if [ ! -x ".venv/bin/python" ]; then
-  echo "Menyiapkan lingkungan Python untuk pertama kali..."
+  echo "Menyiapkan lingkungan Python Marco Tube untuk pertama kali..."
   python3 -m venv .venv
   .venv/bin/python -m pip install --upgrade pip
   .venv/bin/python -m pip install -r requirements.txt
 fi
 
 echo ""
-echo "Menjalankan SaveFrom Lokal di http://127.0.0.1:8765"
+echo "Menjalankan Marco Tube di http://127.0.0.1:8765"
 echo "Tekan Ctrl+C untuk menghentikan server."
 echo ""
 

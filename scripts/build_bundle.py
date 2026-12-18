@@ -4,7 +4,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT_ZIP = ROOT / "docs" / "savefrom-lokal.zip"
+OUT_ZIP = ROOT / "docs" / "marco-tube.zip"
 
 INCLUDE_FILES = [
     "app.py",
@@ -29,10 +29,9 @@ def build_bundle() -> Path:
             src = ROOT / rel
             if not src.is_file():
                 raise FileNotFoundError(f"Missing required bundle file: {rel}")
-            arcname = f"savefrom-lokal/{rel}"
+            arcname = f"marco-tube/{rel}"
             info = zipfile.ZipInfo(arcname)
             info.compress_type = zipfile.ZIP_DEFLATED
-            # Preserve executable permission bit for .sh scripts on macOS/Linux
             if rel.endswith(".sh"):
                 info.external_attr = 0o755 << 16
             else:
