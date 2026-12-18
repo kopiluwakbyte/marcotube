@@ -54,3 +54,9 @@ Pilih salah satu cara:
 - **Windows:** klik ganda `start.bat` (buka `http://127.0.0.1:8765`).
 - **macOS / Linux:** jalankan `chmod +x start.sh && ./start.sh`.
 - **Perbarui yt-dlp:** jalankan `update-ytdlp.bat` (atau `pip install -U yt-dlp`).
+
+## Ekstensi Chrome (`chrome-extension/`)
+
+1. Buka `chrome://extensions` di Chrome / Edge / Brave.
+2. Aktifkan **Developer mode** → klik **Load unpacked** → pilih folder `chrome-extension`.
+3. Ekstensi berjalan dengan **Mode Browser langsung (tanpa server)** dan otomatis membuka kualitas penuh **4K 60fps & MP3 320 kbps** saat terhubung ke server Marco Tube (`127.0.0.1:8765` atau backend Render/Tunnel Anda).

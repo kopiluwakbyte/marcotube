@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Marco Tube</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="ext-header">
+    <div class="ext-brand">
+      <span class="ext-mark" aria-hidden="true"></span>
+      <span class="ext-name">Marco Tube</span>
+    </div>
+    <button type="button" class="pill-btn pill-btn--ghost" id="serverToggleBtn" aria-expanded="false" aria-controls="serverCard">
+      <span class="dot" id="serverDot" aria-hidden="true"></span>
+      <span id="serverBtnText">Server</span>
+    </button>
+  </header>
+
+  <main class="ext-main">
+    <section class="card server-card" id="serverCard" hidden>
+      <div class="server-card__head">
+        <span class="card-title">Server backend Marco Tube</span>
+        <span class="mono-badge" id="serverStateBadge">Offline</span>
+      </div>
+      <form class="server-form" id="serverForm" novalidate>
+        <input type="url" id="serverInput" class="text-input mono" placeholder="http://127.0.0.1:8765 atau https://..." autocomplete="off" spellcheck="false">
+        <button type="submit" class="pill-btn pill-btn--primary" id="serverSaveBtn">Sambungkan</button>
+      </form>
+      <p class="hint-text" id="serverHint">Dipakai untuk 1080p–4K MP4 dan MP3 320 kbps. Tanpa server, pakai mode Browser langsung.</p>
+    </section>
+
+    <form class="url-form" id="inspectForm" novalidate>
+      <input type="url" id="urlInput" class="text-input" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false">
+      <button type="submit" class="pill-btn pill-btn--primary" id="inspectBtn">Periksa</button>
+    </form>
+
+    <div class="mode-bar" role="tablist" aria-label="Pilih mode download">
+      <button type="button" role="tab" class="mode-tab is-active" id="modeServerBtn" data-mode="server" aria-selected="true">Server 4K &amp; MP3</button>
+      <button type="button" role="tab" class="mode-tab" id="modeBrowserBtn" data-mode="browser" aria-selected="false">Browser langsung</button>
+    </div>
+
+    <div class="notice notice--error" id="errorBox" hidden role="alert"></div>
+    <div class="notice" id="statusBox" hidden></div>
+
+    <section class="card video-card" id="videoCard" hidden>
+      <div class="video-row">
+        <img id="videoThumb" class="video-thumb" src="" alt="" referrerpolicy="no-referrer">
+        <div class="video-meta">
+          <h1 id="videoTitle" class="video-title"></h1>
+          <p id="videoSub" class="video-sub"></p>
+        </div>
+      </div>
+
+      <div class="subtabs" id="kindTabs" hidden>
+        <button type="button" class="subtab is-active" id="tabVideoBtn" data-kind="video">Video MP4</button>
+        <button type="button" class="subtab" id="tabAudioBtn" data-kind="audio">Audio MP3 / M4A</button>
+      </div>
+
+      <div class="format-list" id="formatList"></div>
+    </section>
+
+    <section class="queue-section" id="queueSection" hidden>
+      <div class="queue-head">
+        <h2>Antrean download</h2>
+        <button type="button" class="text-btn" id="openFolderBtn" hidden>Buka folder</button>
+      </div>
+      <div class="queue-list" id="queueList"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
