@@ -1,26 +1,56 @@
 # Marco Tube
 
-Pengunduh video dan audio YouTube lokal untuk desktop (Windows, macOS, dan Linux), berjalan di `127.0.0.1:8765` memakai `yt-dlp`, `FFmpeg`, dan `FastAPI`.
+Aplikasi download video YouTube (MP4 hingga 2160p 60 fps) dan audio (MP3 hingga 320 kbps & M4A) berbasis **FastAPI**, **yt-dlp**, dan **FFmpeg** dengan arsitektur hybrid:
 
-## Fitur
+- **Frontend di GitHub Pages (`docs/`):** langsung menampilkan UI downloader Marco Tube di `https://kopiluwakbyte.github.io/marcotube/`.
+- **Backend API (`app.py`, `downloader.py`, `Dockerfile`):** mendukung CORS penuh, isolasi riwayat per browser pada mode cloud, pembersihan file otomatis, dan bisa dijalankan lewat **Cloud Docker (Render / Hugging Face Spaces / Railway / VPS)**, **Cloudflare Tunnel**, maupun **lokal di `http://127.0.0.1:8765`**.
 
-- Mendukung tautan `youtube.com`, `youtu.be`, YouTube Shorts, YouTube Music, dan ID video 11 karakter.
-- Video MP4 dari 144p hingga 2160p 60 fps (4K) dengan penggabungan video dan audio otomatis via `FFmpeg`.
-- Ekstraksi audio MP3 (320, 192, dan 128 kbps) serta M4A asli.
-- Antrean unduhan real-time (SSE), pembatalan unduhan, riwayat lokal, serta tombol buka folder langsung di File Explorer / Finder.
+---
 
-## Cara Menjalankan
+## 1. Aktifkan Frontend di GitHub Pages
 
-### Windows
-1. Pastikan Python 3 dan FFmpeg tersedia (`winget install Python.Python.3.12 Gyan.FFmpeg`).
-2. Klik dua kali `start.bat` (atau jalankan `.\start.ps1`).
-3. Browser otomatis membuka `http://127.0.0.1:8765`.
+1. Buka **Settings → Pages** pada repositori ini.
+2. Pada **Build and deployment → Source**, pilih **GitHub Actions** (atau **Deploy from a branch → `main` → `/docs`**).
+3. Halaman akan aktif di `https://kopiluwakbyte.github.io/marcotube/`.
 
-### macOS dan Linux
-1. Pasang Python 3 dan FFmpeg (`brew install python ffmpeg` di macOS, atau `sudo apt install python3 python3-venv ffmpeg` di Ubuntu/Debian).
-2. Jalankan `./start.sh` di Terminal.
-3. Browser otomatis membuka `http://127.0.0.1:8765`.
+## 2. Jalankan Backend agar Bisa Dipakai Langsung dari URL
 
-## Pembaruan `yt-dlp`
+Pilih salah satu cara berikut:
 
-Jika YouTube mengubah pemutarnya, jalankan `update-ytdlp.bat` (Windows) atau `./update-ytdlp.sh` (macOS/Linux).
+### Opsi A — Cloud 24 Jam via Docker (Render / Hugging Face Spaces / Railway)
+Repositori ini sudah menyertakan `Dockerfile` dan `render.yaml` (`Python 3.12 + FFmpeg + Node.js + yt-dlp`):
+
+- **Render:** buat **New → Blueprint** (atau **Web Service → Docker**), hubungkan repo `kopiluwakbyte/marcotube`, lalu salin URL publiknya (mis. `https://marcotube-api.onrender.com`).
+- **Hugging Face Spaces:** buat Space baru dengan SDK **Docker**, hubungkan repo ini (otomatis berjalan di port `7860`), lalu salin URL Space (`https://<user>-<space>.hf.space`).
+- *(Opsional jika IP cloud diminta verifikasi bot YouTube)*: set environment variable `MARCOTUBE_COOKIES_B64` berisi file `cookies.txt` YouTube yang di-encode Base64.
+
+### Opsi B — Online Instan dari PC Lokal (Cloudflare Tunnel, Bebas Blokir Bot)
+1. Jalankan `start.bat` (Windows) atau `./start.sh` (macOS/Linux) hingga server aktif di `http://127.0.0.1:8765`.
+2. Jalankan tunnel publik:
+   ```bash
+   cloudflared tunnel --url http://127.0.0.1:8765
+   ```
+3. Salin URL HTTPS yang muncul (mis. `https://xxxx.trycloudflare.com`).
+
+## 3. Sambungkan Frontend GitHub Pages ke Backend
+
+Pilih salah satu cara:
+
+- **Permanen untuk semua pengunjung:** isi URL backend Anda di `docs/config.js`:
+  ```js
+  window.MARCOTUBE_API_URL = "https://marcotube-api.onrender.com";
+  ```
+  Lalu commit & push ke `main`.
+- **Langsung lewat tautan shareable:** bagikan URL dengan parameter `?api=`:
+  ```text
+  https://kopiluwakbyte.github.io/marcotube/?api=https://xxxx.trycloudflare.com
+  ```
+- **Atur di browser:** klik tombol **Server** di pojok kanan atas halaman Marco Tube, tempel URL backend, lalu klik **Sambungkan**.
+
+---
+
+## Menjalankan Lokal Tanpa Cloud
+
+- **Windows:** klik ganda `start.bat` (buka `http://127.0.0.1:8765`).
+- **macOS / Linux:** jalankan `chmod +x start.sh && ./start.sh`.
+- **Perbarui yt-dlp:** jalankan `update-ytdlp.bat` (atau `pip install -U yt-dlp`).

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import os
 import re
 import shutil
+import tempfile
 import threading
 import time
 import uuid
@@ -19,6 +21,33 @@ BASE_DIR = Path(__file__).resolve().parent
 DOWNLOAD_DIR = BASE_DIR / "downloads"
 HISTORY_FILE = BASE_DIR / "history.json"
 DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+IS_CLOUD_MODE = os.environ.get("MARCOTUBE_CLOUD", "").strip().lower() in ("1", "true", "yes")
+FILE_TTL_SECONDS = int(os.environ.get("MARCOTUBE_TTL_MINUTES", "60")) * 60
+_COOKIES_PATH_CACHE: str | None = None
+
+
+def resolve_cookiefile() -> str | None:
+    global _COOKIES_PATH_CACHE
+    if _COOKIES_PATH_CACHE and Path(_COOKIES_PATH_CACHE).is_file():
+        return _COOKIES_PATH_CACHE
+
+    cookie_file = os.environ.get("MARCOTUBE_COOKIEFILE", "").strip()
+    if cookie_file and Path(cookie_file).is_file():
+        _COOKIES_PATH_CACHE = cookie_file
+        return _COOKIES_PATH_CACHE
+
+    cookies_b64 = os.environ.get("MARCOTUBE_COOKIES_B64", "").strip()
+    if cookies_b64:
+        try:
+            decoded = base64.b64decode(cookies_b64)
+            target = Path(tempfile.gettempdir()) / "marcotube_cookies.txt"
+            target.write_bytes(decoded)
+            _COOKIES_PATH_CACHE = str(target)
+            return _COOKIES_PATH_CACHE
+        except Exception:
+            return None
+    return None
 
 YOUTUBE_HOSTS = {
     "youtube.com",
@@ -129,6 +158,9 @@ def _base_ydl_opts() -> dict[str, Any]:
     }
     if has_node():
         opts["js_runtimes"] = {"node": {}}
+    cookiefile = resolve_cookiefile()
+    if cookiefile:
+        opts["cookiefile"] = cookiefile
     return opts
 
 
@@ -207,6 +239,11 @@ def inspect_video(raw_url: str) -> dict[str, Any]:
             raise ValueError("Video ini bersifat pribadi dan tidak dapat diakses.") from exc
         if "Video unavailable" in msg:
             raise ValueError("Video tidak tersedia atau telah dihapus.") from exc
+        if "Sign in to confirm you're not a bot" in msg or "confirm you’re not a bot" in msg:
+            raise ValueError(
+                "YouTube meminta verifikasi bot pada IP server cloud ini. "
+                "Tambahkan MARCOTUBE_COOKIES_B64 di server atau gunakan Cloudflare Tunnel dari PC lokal."
+            ) from exc
         if "Sign in to confirm your age" in msg:
             raise ValueError("Video dibatasi usia dan memerlukan login YouTube.") from exc
         raise ValueError("Gagal mengambil info video. Pastikan tautan YouTube valid dan publik.") from exc
@@ -401,6 +438,7 @@ class DownloadJob:
     ext: str
     yt_format: str
     bitrate: str | None = None
+    client_id: str = ""
     status: str = "queued"  # queued | downloading | processing | completed | failed | cancelled
     phase: str = "Menyiapkan download..."
     progress: float = 0.0
@@ -419,6 +457,7 @@ class DownloadJob:
         d = asdict(self)
         d.pop("yt_format", None)
         d.pop("filepath", None)
+        d.pop("client_id", None)
         d["file_exists"] = bool(self.filepath and Path(self.filepath).is_file())
         d["file_size_text"] = format_bytes(self.file_size) if self.file_size else ""
         return d
@@ -433,7 +472,7 @@ class DownloadManager:
         self._load_history()
 
     def _load_history(self) -> None:
-        if not HISTORY_FILE.is_file():
+        if IS_CLOUD_MODE or not HISTORY_FILE.is_file():
             return
         try:
             raw = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
@@ -474,6 +513,8 @@ class DownloadManager:
                 continue
 
     def _save_history(self) -> None:
+        if IS_CLOUD_MODE:
+            return
         with self._lock:
             records = []
             for job in sorted(self._jobs.values(), key=lambda j: j.created_at, reverse=True)[:50]:
@@ -519,14 +560,46 @@ class DownloadManager:
             except RuntimeError:
                 pass
 
-    def list_jobs(self) -> list[dict[str, Any]]:
+    def _cleanup_expired_cloud_files(self) -> None:
+        if not IS_CLOUD_MODE or FILE_TTL_SECONDS <= 0:
+            return
+        now = time.time()
+        with self._lock:
+            expired_ids = [
+                jid
+                for jid, j in self._jobs.items()
+                if j.status in ("completed", "failed", "cancelled")
+                and (now - (j.completed_at or j.created_at)) > FILE_TTL_SECONDS
+            ]
+            for jid in expired_ids:
+                job = self._jobs.pop(jid, None)
+                self._cancel_events.pop(jid, None)
+                if job and job.filepath:
+                    p = Path(job.filepath).resolve()
+                    if DOWNLOAD_DIR.resolve() in p.parents and p.is_file():
+                        try:
+                            p.unlink()
+                        except OSError:
+                            pass
+
+    def list_jobs(self, client_id: str | None = None) -> list[dict[str, Any]]:
+        self._cleanup_expired_cloud_files()
         with self._lock:
             jobs = sorted(self._jobs.values(), key=lambda j: j.created_at, reverse=True)
+            if IS_CLOUD_MODE:
+                if not client_id:
+                    return []
+                jobs = [j for j in jobs if j.client_id == client_id]
             return [j.to_public_dict() for j in jobs]
 
-    def get_job(self, job_id: str) -> DownloadJob | None:
+    def get_job(self, job_id: str, client_id: str | None = None) -> DownloadJob | None:
         with self._lock:
-            return self._jobs.get(job_id)
+            job = self._jobs.get(job_id)
+            if not job:
+                return None
+            if IS_CLOUD_MODE and client_id is not None and job.client_id and job.client_id != client_id:
+                return None
+            return job
 
     def start_download(
         self,
@@ -538,7 +611,9 @@ class DownloadManager:
         ext: str,
         yt_format: str,
         bitrate: str | None = None,
+        client_id: str = "",
     ) -> dict[str, Any]:
+        self._cleanup_expired_cloud_files()
         url = normalize_youtube_url(raw_url)
         job_id = uuid.uuid4().hex[:12]
 
@@ -553,6 +628,7 @@ class DownloadManager:
             ext=clean_ext,
             yt_format=yt_format or ("bestaudio/best" if kind == "audio" else "bestvideo+bestaudio/best"),
             bitrate=bitrate,
+            client_id=client_id,
         )
         cancel_event = threading.Event()
         with self._lock:
@@ -565,11 +641,17 @@ class DownloadManager:
         thread.start()
         return job.to_public_dict()
 
-    def cancel_or_delete(self, job_id: str, delete_file: bool = False) -> bool:
+    def cancel_or_delete(
+        self, job_id: str, delete_file: bool = False, client_id: str | None = None
+    ) -> bool:
         with self._lock:
             job = self._jobs.get(job_id)
             if not job:
                 return False
+            if IS_CLOUD_MODE and client_id is not None and job.client_id and job.client_id != client_id:
+                return False
+            if IS_CLOUD_MODE:
+                delete_file = True
             ev = self._cancel_events.get(job_id)
             if job.status in ("queued", "downloading", "processing") and ev:
                 ev.set()

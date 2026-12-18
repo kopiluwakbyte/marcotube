@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 import os
 import subprocess
@@ -10,7 +11,8 @@ from typing import Any
 from urllib.parse import quote
 
 import yt_dlp
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -18,6 +20,7 @@ from pydantic import BaseModel, Field
 from downloader import (
     BASE_DIR,
     DOWNLOAD_DIR,
+    IS_CLOUD_MODE,
     has_ffmpeg,
     has_node,
     inspect_video,
@@ -26,8 +29,44 @@ from downloader import (
 
 STATIC_DIR = BASE_DIR / "static"
 
-app = FastAPI(title="Marco Tube — Download Video YouTube Lokal", version="1.0.0")
+app = FastAPI(title="Marco Tube — Download Video YouTube Lokal", version="1.1.0")
+
+raw_origins = os.environ.get("MARCOTUBE_ALLOWED_ORIGINS", "*").strip()
+allowed_origins = [o.strip() for o in raw_origins.split(",") if o.strip()] or ["*"]
+
+cors_kwargs: dict[str, Any] = {
+    "allow_origins": allowed_origins,
+    "allow_credentials": False,
+    "allow_methods": ["GET", "POST", "DELETE", "OPTIONS"],
+    "allow_headers": ["*"],
+    "expose_headers": ["Content-Disposition"],
+}
+if "allow_private_network" in inspect.signature(CORSMiddleware.__init__).parameters:
+    cors_kwargs["allow_private_network"] = True
+
+app.add_middleware(CORSMiddleware, **cors_kwargs)
+
+
+@app.middleware("http")
+async def private_network_access_middleware(request: Request, call_next):
+    response = await call_next(request)
+    if (
+        request.headers.get("access-control-request-private-network") == "true"
+        and "access-control-allow-private-network" not in response.headers
+    ):
+        response.headers["Access-Control-Allow-Private-Network"] = "true"
+    return response
+
+
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+def can_open_local_folder() -> bool:
+    if IS_CLOUD_MODE:
+        return False
+    if sys.platform.startswith("win") or sys.platform == "darwin":
+        return True
+    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
 
 
 class InspectRequest(BaseModel):
@@ -55,6 +94,26 @@ async def index() -> HTMLResponse:
     return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
 
 
+@app.get("/styles.css")
+async def root_styles() -> FileResponse:
+    return FileResponse(str(STATIC_DIR / "styles.css"), media_type="text/css")
+
+
+@app.get("/app.js")
+async def root_app_js() -> FileResponse:
+    return FileResponse(str(STATIC_DIR / "app.js"), media_type="application/javascript")
+
+
+@app.get("/config.js")
+async def root_config_js() -> FileResponse:
+    return FileResponse(str(STATIC_DIR / "config.js"), media_type="application/javascript")
+
+
+@app.get("/favicon.svg")
+async def root_favicon() -> FileResponse:
+    return FileResponse(str(STATIC_DIR / "favicon.svg"), media_type="image/svg+xml")
+
+
 @app.get("/api/health")
 async def health() -> dict[str, Any]:
     return {
@@ -62,7 +121,9 @@ async def health() -> dict[str, Any]:
         "yt_dlp_version": yt_dlp.version.__version__,
         "ffmpeg_available": has_ffmpeg(),
         "node_available": has_node(),
-        "download_dir": str(DOWNLOAD_DIR.resolve()),
+        "cloud_mode": IS_CLOUD_MODE,
+        "can_open_folder": can_open_local_folder(),
+        "download_dir": "" if IS_CLOUD_MODE else str(DOWNLOAD_DIR.resolve()),
     }
 
 
@@ -80,15 +141,20 @@ async def api_inspect(req: InspectRequest) -> dict[str, Any]:
 
 
 @app.get("/api/downloads")
-async def api_list_downloads() -> dict[str, Any]:
+async def api_list_downloads(
+    x_marco_client: str | None = Header(default=None),
+) -> dict[str, Any]:
     return {
-        "download_dir": str(DOWNLOAD_DIR.resolve()),
-        "items": manager.list_jobs(),
+        "download_dir": "" if IS_CLOUD_MODE else str(DOWNLOAD_DIR.resolve()),
+        "items": manager.list_jobs(client_id=x_marco_client),
     }
 
 
 @app.post("/api/downloads")
-async def api_start_download(req: DownloadRequest) -> dict[str, Any]:
+async def api_start_download(
+    req: DownloadRequest,
+    x_marco_client: str | None = Header(default=None),
+) -> dict[str, Any]:
     try:
         job = manager.start_download(
             raw_url=req.url,
@@ -99,6 +165,7 @@ async def api_start_download(req: DownloadRequest) -> dict[str, Any]:
             ext=req.ext,
             yt_format=req.yt_format,
             bitrate=req.bitrate,
+            client_id=x_marco_client or "",
         )
         return job
     except ValueError as exc:
@@ -106,16 +173,22 @@ async def api_start_download(req: DownloadRequest) -> dict[str, Any]:
 
 
 @app.get("/api/downloads/{job_id}")
-async def api_get_download(job_id: str) -> dict[str, Any]:
-    job = manager.get_job(job_id)
+async def api_get_download(
+    job_id: str,
+    x_marco_client: str | None = Header(default=None),
+) -> dict[str, Any]:
+    job = manager.get_job(job_id, client_id=x_marco_client)
     if not job:
         raise HTTPException(status_code=404, detail="Download tidak ditemukan.")
     return job.to_public_dict()
 
 
 @app.get("/api/downloads/{job_id}/events")
-async def api_download_events(job_id: str) -> StreamingResponse:
-    job = manager.get_job(job_id)
+async def api_download_events(
+    job_id: str,
+    client_id: str | None = Query(default=None),
+) -> StreamingResponse:
+    job = manager.get_job(job_id, client_id=client_id)
     if not job:
         raise HTTPException(status_code=404, detail="Download tidak ditemukan.")
 
@@ -137,7 +210,7 @@ async def api_download_events(job_id: str) -> StreamingResponse:
                         break
                 except asyncio.TimeoutError:
                     yield ": keepalive\n\n"
-                    latest = manager.get_job(job_id)
+                    latest = manager.get_job(job_id, client_id=client_id)
                     if not latest or latest.status in ("completed", "failed", "cancelled"):
                         if latest:
                             yield f"data: {json.dumps(latest.to_public_dict(), ensure_ascii=False)}\n\n"
@@ -157,8 +230,11 @@ async def api_download_events(job_id: str) -> StreamingResponse:
 
 
 @app.get("/api/downloads/{job_id}/file")
-async def api_download_file(job_id: str) -> FileResponse:
-    job = manager.get_job(job_id)
+async def api_download_file(
+    job_id: str,
+    client_id: str | None = Query(default=None),
+) -> FileResponse:
+    job = manager.get_job(job_id, client_id=client_id)
     if not job or job.status != "completed" or not job.filepath:
         raise HTTPException(status_code=404, detail="File belum tersedia.")
 
@@ -185,8 +261,12 @@ async def api_download_file(job_id: str) -> FileResponse:
 
 
 @app.delete("/api/downloads/{job_id}")
-async def api_delete_download(job_id: str, delete_file: bool = Query(default=False)) -> dict[str, Any]:
-    ok = manager.cancel_or_delete(job_id, delete_file=delete_file)
+async def api_delete_download(
+    job_id: str,
+    delete_file: bool = Query(default=False),
+    x_marco_client: str | None = Header(default=None),
+) -> dict[str, Any]:
+    ok = manager.cancel_or_delete(job_id, delete_file=delete_file, client_id=x_marco_client)
     if not ok:
         raise HTTPException(status_code=404, detail="Download tidak ditemukan.")
     return {"ok": True}
@@ -194,6 +274,12 @@ async def api_delete_download(job_id: str, delete_file: bool = Query(default=Fal
 
 @app.post("/api/open-folder")
 async def api_open_folder(req: OpenFolderRequest) -> dict[str, Any]:
+    if not can_open_local_folder():
+        raise HTTPException(
+            status_code=400,
+            detail="Buka folder hanya tersedia saat server berjalan lokal di komputer Anda.",
+        )
+
     target_dir = DOWNLOAD_DIR.resolve()
     target_file: Path | None = None
 
@@ -226,4 +312,6 @@ async def api_open_folder(req: OpenFolderRequest) -> dict[str, Any]:
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("app:app", host="127.0.0.1", port=8765, reload=False)
+    port = int(os.environ.get("PORT", "8765"))
+    host = "0.0.0.0" if IS_CLOUD_MODE else os.environ.get("HOST", "127.0.0.1")
+    uvicorn.run("app:app", host=host, port=port, reload=False)

@@ -3,14 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Marco Tube: download video YouTube lokal</title>
-  <meta name="description" content="Download video YouTube hingga 2160p 60 fps dan audio MP3 320 kbps langsung ke komputer Anda di 127.0.0.1:8765.">
+  <title>Marco Tube: download video YouTube</title>
+  <meta name="description" content="Download video YouTube hingga 2160p 60 fps dan audio MP3 320 kbps lewat Marco Tube.">
   <meta name="theme-color" content="#f7f7f5">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000000' fill-rule='evenodd' d='M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z'/%3E%3C/svg%3E">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Marco Tube: download video YouTube">
+  <meta property="og:description" content="Download video YouTube hingga 2160p 60 fps dan audio MP3 320 kbps.">
+  <meta property="og:url" content="https://kopiluwakbyte.github.io/marcotube/">
+  <link rel="canonical" href="https://kopiluwakbyte.github.io/marcotube/">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400..700&family=Chivo+Mono:wght@400..500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <header class="site-header" id="siteHeader">
@@ -26,9 +31,15 @@
         <a href="#riwayat" class="nav-link">Antrean <span class="nav-count" id="navHistoryCount" hidden>0</span></a>
       </nav>
 
-      <button type="button" class="btn btn--secondary header-folder-btn" id="openFolderTopBtn" title="Buka folder hasil download di komputer">
-        <span>Buka folder</span>
-      </button>
+      <div class="header-actions">
+        <button type="button" class="btn btn--secondary server-btn" id="serverToggleBtn" hidden aria-expanded="false" aria-controls="serverPanel">
+          <span class="status-dot" id="serverStatusDot" aria-hidden="true"></span>
+          <span id="serverBtnLabel">Server</span>
+        </button>
+        <button type="button" class="btn btn--secondary header-folder-btn" id="openFolderTopBtn" title="Buka folder hasil download di komputer">
+          <span>Buka folder</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -36,8 +47,32 @@
     <section class="downloader-stage" id="download" aria-labelledby="app-h">
       <div class="wrap stage-inner">
         <div class="stage-head">
-          <h1 id="app-h">Download video YouTube di komputer</h1>
+          <h1 id="app-h">Download video YouTube</h1>
         </div>
+
+        <section class="server-panel" id="serverPanel" hidden aria-label="Pengaturan server backend">
+          <div class="server-panel-head">
+            <div>
+              <h2 class="server-panel-title">Sambungkan server backend Marco Tube</h2>
+              <p class="server-panel-desc" id="serverPanelDesc">Masukkan URL backend (Render, Hugging Face Spaces, Cloudflare Tunnel, atau http://127.0.0.1:8765).</p>
+            </div>
+            <span class="server-badge" id="serverBadge">Belum terhubung</span>
+          </div>
+          <form class="server-form" id="serverForm" novalidate>
+            <label for="serverUrlInput" class="sr-only">URL server backend Marco Tube</label>
+            <input
+              type="url"
+              id="serverUrlInput"
+              class="server-input"
+              placeholder="https://marcotube-api.onrender.com atau https://xxxx.trycloudflare.com"
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <button type="submit" class="btn btn--primary server-connect-btn" id="serverConnectBtn">Sambungkan</button>
+            <button type="button" class="btn btn--secondary server-share-btn" id="serverShareBtn" hidden>Salin tautan</button>
+          </form>
+          <p class="server-error" id="serverError" role="alert" hidden></p>
+        </section>
 
         <form class="url-form" id="inspectForm" novalidate>
           <div class="url-bar" id="urlBar">
@@ -137,7 +172,7 @@
         <div class="section-header-row">
           <div>
             <h2 id="history-h">Antrean dan riwayat download</h2>
-            <p class="section-desc" id="downloadDirCaption">Berkas disimpan otomatis ke folder downloads lokal.</p>
+            <p class="section-desc" id="downloadDirCaption">Siap menerima tautan YouTube.</p>
           </div>
           <label class="autosave-toggle">
             <input type="checkbox" id="autoSaveToggle">
@@ -156,6 +191,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="/static/app.js"></script>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>

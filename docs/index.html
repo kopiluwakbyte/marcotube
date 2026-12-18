@@ -1,876 +1,197 @@
 <!doctype html>
-<html lang="id" data-type="software" data-radius="soft" data-ground="sky" data-buttons="pill" data-motion>
+<html lang="id">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Marco Tube: pengunduh video YouTube lokal untuk desktop</title>
-<meta name="description" content="Simpan video YouTube hingga 2160p 60 fps dan audio MP3 320 kbps langsung di Windows, macOS, dan Linux lewat 127.0.0.1:8765.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Marco Tube: pengunduh video YouTube lokal untuk desktop">
-<meta property="og:description" content="Simpan video YouTube hingga 2160p 60 fps dan audio MP3 320 kbps langsung di komputer Anda.">
-<meta property="og:image" content="share.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#f7f7f5">
-<meta property="og:url" content="https://kopiluwakbyte.github.io/marcotube/">
-<link rel="canonical" href="https://kopiluwakbyte.github.io/marcotube/">
-<meta name="site-kind" content="software">
-<meta name="page-type" content="software">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400..700&family=Chivo+Mono:wght@400..500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/system.css">
-<link rel="stylesheet" href="assets/ui/cards.css">
-<link rel="stylesheet" href="assets/motion/motion.css">
-<link rel="stylesheet" href="assets/layout/layout.css">
-<link rel="stylesheet" href="assets/icons/icon.css">
-<style>
-:root {
-  --p-bg: #f7f7f5; --p-surface: #ebebe8; --p-ink: #000000; --p-muted: #666662;
-  --p-accent: #d0106f; --p-accent-ink: #ffffff; --p-action: #d0106f; --p-action-ink: #ffffff;
-  --p-inv-bg: #000000; --p-inv-surface: #010101; --p-inv-ink: #f7f7f5; --p-inv-muted: #828280;
-  --p-inv-accent: #d0106f; --p-inv-accent-ink: #ffffff; --p-inv-action: #d0106f; --p-inv-action-ink: #ffffff;
-  --font-display: "Chivo", system-ui, sans-serif;
-  --font-text: "Chivo", system-ui, sans-serif;
-  --font-mono: "Chivo Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 400;
-  --display-tracking: -0.03em;
-  --display-tracking-xl: -0.04em;
-  --ly-scale: 0.96;
-}
-</style>
-<link rel="stylesheet" href="assets/ui/base.css">
-<link rel="stylesheet" href="assets/ui/window/fragment.css">
-<link rel="stylesheet" href="assets/ui/pipeline-board/fragment.css">
-<link rel="stylesheet" href="assets/ui/terminal-run/fragment.css">
-<link rel="stylesheet" href="assets/ui/notify/fragment.css">
-<link rel="stylesheet" href="assets/ui/toggles/fragment.css">
-<link rel="stylesheet" href="assets/ui/files/fragment.css">
-<link rel="stylesheet" href="assets/diagrams/diagram.css">
-<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
-<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-<link rel="modulepreload" href="assets/moments/moments.js">
-<link rel="modulepreload" href="assets/moments/lib.js">
-<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
-<style>
-  /* Keep primary CTA height and label size uniform across nav, hero, and close */
-  .hero--triptych .hero__cta .btn { height: var(--btn-h); font-size: var(--t-body); }
-  @media (min-width: 640px) and (max-width: 1023px) {
-    .hero--triptych .hero__cta { justify-content: flex-start; }
-    .hero--triptych .hero__cta .btn { width: auto; height: var(--btn-h); }
-  }
-
-  /* Hero triptych collage pieces: Marco Tube outputs sized in container units */
-  .ly-collage { container-type: inline-size; }
-  .ly-collage .ly-piece {
-    box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 22px 48px -22px rgb(0 0 0 / .28);
-    border: 1px solid rgb(0 0 0 / .09);
-  }
-  .ly-collage .mt-card {
-    background: #ffffff;
-    color: #111110;
-    padding: 3.6cqw 4.2cqw;
-    display: grid;
-    align-content: start;
-    gap: 1.5cqw;
-    font: 400 max(13px, 2cqw)/1.3 var(--font-text);
-  }
-  .ly-collage .mt-card--dark {
-    background: #141413;
-    color: #f7f7f5;
-    border-color: rgb(255 255 255 / .12);
-  }
-  .ly-collage .mt-card--tint {
-    background: #f0efeb;
-    color: #111110;
-  }
-  .mt-head {
-    display: flex;
-    align-items: center;
-    gap: 2cqw;
-    font-weight: 500;
-    font-size: max(13px, 2.1cqw);
-  }
-  .mt-head img {
-    width: 4cqw;
-    height: 4cqw;
-    min-width: 18px;
-    min-height: 18px;
-    object-fit: contain;
-    flex-shrink: 0;
-  }
-  .mt-mono {
-    font-family: var(--font-mono);
-    font-size: max(13px, 1.8cqw);
-    color: #555551;
-  }
-  .mt-card--dark .mt-mono {
-    color: #b8b8b2;
-  }
-  .mt-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.6cqw;
-    padding-top: 1.5cqw;
-    border-top: 1px solid rgb(0 0 0 / .1);
-  }
-  .mt-card--dark .mt-row {
-    border-top-color: rgb(255 255 255 / .12);
-  }
-  .mt-row strong {
-    font-weight: 500;
-  }
-  .mt-row.is-pick {
-    color: #d0106f;
-  }
-  .mt-bar {
-    height: 1.3cqw;
-    min-height: 6px;
-    border-radius: 99px;
-    background: rgb(255 255 255 / .16);
-    overflow: hidden;
-  }
-  .mt-bar i {
-    display: block;
-    height: 100%;
-    background: #d0106f;
-    border-radius: 99px;
-  }
-  .mt-foot {
-    padding-right: 9cqw;
-    font-size: max(13px, 1.85cqw);
-    color: #555551;
-  }
-  .mt-card--dark .mt-foot {
-    color: #b8b8b2;
-  }
-  .mt-os-row {
-    display: flex;
-    align-items: center;
-    gap: 2.6cqw;
-    padding-top: 1cqw;
-  }
-  .mt-os-row img {
-    width: 4.8cqw;
-    height: 4.8cqw;
-    min-width: 20px;
-    min-height: 20px;
-    object-fit: contain;
-  }
-  @media (max-width: 639px) {
-    .mt-card .mt-row:nth-of-type(n+4) { display: none; }
-    .mt-card--dark .mt-row:nth-of-type(n+3) { display: none; }
-  }
-
-  /* App-frame recipe (sections-library.md), marked .frame so SR-4 recognizes visual */
-  .app.ui.frame {
-    display: grid;
-    align-items: stretch;
-    justify-content: stretch;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    margin-top: var(--s-7);
-    background: var(--u-bg);
-    border: 1px solid var(--u-border);
-    border-radius: var(--u-r);
-    box-shadow: var(--u-shadow);
-    padding: 0;
-  }
-  .app.ui.frame::before { display: none; }
-  .app > .app__pane {
-    position: relative;
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
-  }
-  .app > .app__pane + .app__pane {
-    border-left: 1px solid var(--u-line);
-  }
-  .app > .app__pane > .ui-panel {
-    width: 100%;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
-  .app > .app__pane::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0 0;
-    height: 64px;
-    background: linear-gradient(transparent, var(--u-bg));
-    pointer-events: none;
-  }
-  @media (min-width: 1024px) and (max-width: 1279px) {
-    .app.ui.frame { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
-  }
-  @media (max-width: 1023px) {
-    .app.ui.frame { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-    .app > .app__pane--list { max-height: 252px; }
-    .app > .app__pane--list::after { display: none; }
-    .app .ui-win__side { display: none; }
-    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
-    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
-  }
-  @media (max-width: 639px) {
-    .app.ui.frame { grid-template-rows: minmax(0, 1fr); }
-    .app > .app__pane--list { display: none; }
-    .app > .app__pane + .app__pane { border-top: 0; }
-  }
-
-  /* Section heights, panels, and close-word hand-set sizing */
-  #workspace .app.ui.frame { margin-bottom: var(--s-7); }
-  #features { --mo-gap: 44px; }
-  #features .panel { --p-h: 300px; }
-  .menu-card .panel { --p-h: 160px; }
-  #setup .frame--split { --ratio: 0px; min-height: 620px; }
-  #setup [role="tabpanel"] { min-height: 120px; }
-  #faq .faq__item { padding-block: 20px; }
-  .faq-icons { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding-top: var(--s-3); }
-  .faq-icons img { width: 28px; height: 28px; object-fit: contain; }
-  .close__word {
-    font-size: clamp(42px, 11.2vw, 176px);
-    line-height: 1.04;
-    overflow: visible;
-  }
-  @media (max-width: 639px) {
-    .hero--triptych h1 { font-size: 31px; }
-    #workspace .app.ui.frame { margin-bottom: 0; }
-    #features { --mo-gap: 24px; }
-    #features .panel { --p-h: 162px; }
-    #features .stage { --fade-h: 40px; }
-    #setup .stack-5 { gap: var(--s-4); }
-    #setup [role="tabpanel"] { min-height: 0; }
-    #setup .frame--split { --ratio: 0px; height: 220px; min-height: 220px; }
-    .close__word { font-size: clamp(40px, 13.5vw, 68px); }
-    .closing__cta .section-head--split { flex-direction: column; align-items: stretch; }
-    .closing__cta .section-head--split .btn { width: 100%; }
-  }
-  @media (min-width: 640px) and (max-width: 1023px) {
-    #workspace .app.ui.frame { margin-bottom: 0; }
-    #features { --h: 2; }
-    #features .panel { --p-h: 340px; }
-    #setup .frame--split { --ratio: 0px; height: 380px; min-height: 380px; }
-  }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Marco Tube: download video YouTube</title>
+  <meta name="description" content="Download video YouTube hingga 2160p 60 fps dan audio MP3 320 kbps lewat Marco Tube.">
+  <meta name="theme-color" content="#f7f7f5">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Marco Tube: download video YouTube">
+  <meta property="og:description" content="Download video YouTube hingga 2160p 60 fps dan audio MP3 320 kbps.">
+  <meta property="og:url" content="https://kopiluwakbyte.github.io/marcotube/">
+  <link rel="canonical" href="https://kopiluwakbyte.github.io/marcotube/">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400..700&family=Chivo+Mono:wght@400..500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<!-- type: software
-     deal: hero triptych, palette card-pastels (#f7f7f5, #ebebe8, #000000, #d0106f), type chivo (Chivo + Chivo Mono; took 2nd dealt pairing because instrument failed hero-lines at 390), nav nav-mega, close close-word, footer footer-columns, rhythm surface-pairs, buttons pill, mark ring, lit ground sky, effect band gradient-mesh, card ground soft-light-bars, grounds flat tokens (.ground-surface on #features and #faq)
-     moments: iris-opens on #features (.ground-surface, from base) -->
+  <header class="site-header" id="siteHeader">
+    <div class="wrap header-inner">
+      <a class="skip-link" href="#top">Lompat ke konten</a>
+      <a href="#top" class="brand" aria-label="Marco Tube beranda">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-text">Marco Tube</span>
+      </a>
 
-<header class="nav">
-  <div class="wrap nav__bar">
-    <a class="skip-link" href="#top">Lompat ke konten</a>
-    <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>Marco Tube</a>
-    <nav class="nav__links" aria-label="Navigasi utama">
-      <div class="nav__item">
-        <a class="nav__link" href="#features">Fitur <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <div class="nav__menu">
-          <div class="wrap grid">
-            <div class="menu-col span-3">
-              <p class="t-label">Unduhan</p>
-              <a href="#features">Video MP4 4K<span>Resolusi 144p sampai 2160p 60 fps</span></a>
-              <a href="#features">Audio MP3 dan M4A<span>Bitrate 128, 192, dan 320 kbps</span></a>
-              <a href="#workspace">Antrean real-time<span>Progres dan kecepatan langsung</span></a>
-            </div>
-            <div class="menu-col span-3">
-              <p class="t-label">Mesin lokal</p>
-              <a href="#setup">Peluncur satu klik<span>Skrip start.bat dan start.sh</span></a>
-              <a href="#faq">Pembaruan yt-dlp<span>Perbarui mesin tanpa pasang ulang</span></a>
-            </div>
-            <a class="menu-card span-3 start-10" href="#workspace">
-              <div class="panel">
-                <div class="stage stage--fade-br">
-                  <div class="at-corner" style="--ax:20px;--ay:20px">
-                    <div class="ui ui-notify" data-ui="notify" data-ui-still>
-                      <ul class="ui-notify__list" data-notify-list>
-                        <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">MP4 2160p selesai<time>baru</time></span><span class="ui-note__body">Digabung lewat FFmpeg lokal</span></span></li>
-                        <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">MP3 320 kbps siap<time>2m</time></span><span class="ui-note__body">Tersimpan di folder downloads</span></span></li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <span class="t-card">Mesin yt-dlp dan FFmpeg</span>
-              <span class="t-small muted">Berjalan di 127.0.0.1:8765</span>
-            </a>
-          </div>
-        </div>
-      </div>
-      <div class="nav__item"><a class="nav__link" href="#workspace">Antarmuka</a></div>
-      <div class="nav__item"><a class="nav__link" href="#setup">Instalasi</a></div>
-      <div class="nav__item"><a class="nav__link" href="#faq">Pertanyaan</a></div>
-    </nav>
-    <div class="nav__actions">
-      <a class="btn btn--primary" href="marco-tube.zip" download="marco-tube.zip">Unduh Marco Tube</a>
-    </div>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Buka menu">
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    </button>
-  </div>
-</header>
+      <nav class="site-nav" aria-label="Navigasi utama">
+        <a href="#download" class="nav-link">Download</a>
+        <a href="#riwayat" class="nav-link">Antrean <span class="nav-count" id="navHistoryCount" hidden>0</span></a>
+      </nav>
 
-<main id="top">
-  <!-- SCREEN 1: HERO TRIPTYCH -->
-  <section class="hero hero--triptych" data-enter aria-labelledby="hero-h">
-    <div class="wrap">
-      <div class="hero-text grid hero__grid">
-        <div class="span-3">
-          <h1 id="hero-h">Unduh video YouTube di komputer</h1>
-          <p class="hero__lead">Marco Tube menyimpan MP4 hingga 2160p 60 fps dan MP3 320 kbps di Windows, macOS, dan Linux lewat 127.0.0.1:8765.</p>
-        </div>
-
-        <div class="ly-collage span-6 start-4" role="img" aria-label="Tiga tampilan keluaran Marco Tube: daftar resolusi video 4K, pilihan audio MP3 320 kbps, dan progres antrean lokal">
-          <!-- Set 1: Video 4K MP4 -->
-          <div class="ly-collage__set is-on">
-            <div class="ly-piece mt-card mt-card--tint" style="left: 4%; top: 5%; width: 48%">
-              <div class="mt-head"><img data-icon="youtube" src="assets/icons/youtube.svg" alt="" width="24" height="24"><span>Resolusi MP4</span></div>
-              <div class="mt-row"><strong>2160p 4K</strong><span class="mt-mono">1.4 GB</span></div>
-              <div class="mt-row"><strong>1440p 2K</strong><span class="mt-mono">512 MB</span></div>
-              <div class="mt-row is-pick"><strong>1080p 60fps</strong><span class="mt-mono">284 MB</span></div>
-              <div class="mt-row"><strong>720p HD</strong><span class="mt-mono">167 MB</span></div>
-            </div>
-            <div class="ly-piece mt-card" style="left: 52%; top: 10%; width: 44%">
-              <span class="mt-mono">Tautan aktif</span>
-              <strong>youtube.com/watch</strong>
-              <div class="mt-row"><span>Codec</span><span class="mt-mono">H.264</span></div>
-            </div>
-            <div class="ly-piece mt-card mt-card--dark" style="left: 48%; top: 52%; width: 48%; height: 44%">
-              <div class="mt-head"><img data-icon="logos:ffmpeg-icon" src="assets/icons/ffmpeg-icon.svg" alt="" width="24" height="24"><span>FFmpeg lokal</span></div>
-              <div class="mt-bar"><i style="width: 86%"></i></div>
-              <div class="mt-row"><span>2160p + m4a</span><span class="mt-mono">86%</span></div>
-              <span class="mt-foot">Salin stream langsung</span>
-            </div>
-          </div>
-
-          <!-- Set 2: Ekstraksi Audio MP3 -->
-          <div class="ly-collage__set" aria-hidden="true">
-            <div class="ly-piece mt-card" style="left: 4%; top: 6%; width: 48%">
-              <div class="mt-head"><img data-icon="audio" src="assets/icons/audio.svg" alt="" width="24" height="24"><span>Audio lokal</span></div>
-              <div class="mt-row is-pick"><strong>MP3 320k</strong><span class="mt-mono">10.9 MB</span></div>
-              <div class="mt-row"><strong>MP3 192k</strong><span class="mt-mono">6.5 MB</span></div>
-              <div class="mt-row"><strong>MP3 128k</strong><span class="mt-mono">4.3 MB</span></div>
-              <div class="mt-row"><strong>M4A Asli</strong><span class="mt-mono">4.6 MB</span></div>
-            </div>
-            <div class="ly-piece mt-card mt-card--tint" style="left: 52%; top: 12%; width: 44%">
-              <span class="mt-mono">YouTube Music</span>
-              <strong>Sesi Akustik</strong>
-              <div class="mt-row"><span>Durasi</span><span class="mt-mono">04:32</span></div>
-            </div>
-            <div class="ly-piece mt-card mt-card--dark" style="left: 48%; top: 52%; width: 48%; height: 44%">
-              <div class="mt-head"><img data-icon="python" src="assets/icons/python.svg" alt="" width="24" height="24"><span>MP3 320 kbps</span></div>
-              <div class="mt-bar"><i style="width: 100%"></i></div>
-              <div class="mt-row"><span>Selesai</span><span class="mt-mono">10.9 MB</span></div>
-              <span class="mt-foot">Folder downloads/</span>
-            </div>
-          </div>
-
-          <!-- Set 3: Lintas OS & Antrean Lokal -->
-          <div class="ly-collage__set" aria-hidden="true">
-            <div class="ly-piece mt-card mt-card--dark" style="left: 4%; top: 6%; width: 48%">
-              <div class="mt-head"><img data-icon="nodejs" src="assets/icons/nodejs.svg" alt="" width="24" height="24"><span>127.0.0.1:8765</span></div>
-              <div class="mt-row"><span>Bunny 4K.mp4</span><span class="mt-mono">1.4G</span></div>
-              <div class="mt-row"><span>V60 1080p.mp4</span><span class="mt-mono">18M</span></div>
-              <div class="mt-row"><span>Akustik.mp3</span><span class="mt-mono">11M</span></div>
-            </div>
-            <div class="ly-piece mt-card" style="left: 52%; top: 12%; width: 44%">
-              <span class="mt-mono">Paket ZIP 26 KB</span>
-              <strong>Tiga sistem</strong>
-              <div class="mt-os-row">
-                <img data-icon="windows" src="assets/icons/windows.svg" alt="" width="24" height="24">
-                <img data-icon="apple" src="assets/icons/apple.svg" alt="" width="24" height="24">
-                <img data-icon="linux-tux" src="assets/icons/linux-tux.svg" alt="" width="24" height="24">
-              </div>
-            </div>
-            <div class="ly-piece mt-card mt-card--tint" style="left: 48%; top: 52%; width: 48%; height: 44%">
-              <div class="mt-head"><img data-icon="video" src="assets/icons/video.svg" alt="" width="24" height="24"><span>Peluncur</span></div>
-              <div class="mt-row"><strong>Windows</strong><span class="mt-mono">start.bat</span></div>
-              <div class="mt-row"><strong>Mac / Linux</strong><span class="mt-mono">start.sh</span></div>
-              <span class="mt-foot">Buka folder otomatis</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="span-3 start-10 hero__cta">
-          <a class="btn btn--primary" href="marco-tube.zip" download="marco-tube.zip">Unduh Marco Tube</a>
-        </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn--secondary server-btn" id="serverToggleBtn" hidden aria-expanded="false" aria-controls="serverPanel">
+          <span class="status-dot" id="serverStatusDot" aria-hidden="true"></span>
+          <span id="serverBtnLabel">Server</span>
+        </button>
+        <button type="button" class="btn btn--secondary header-folder-btn" id="openFolderTopBtn" title="Buka folder hasil download di komputer">
+          <span>Buka folder</span>
+        </button>
       </div>
     </div>
-  </section>
+  </header>
 
-  <!-- SCREEN 2: APP-FRAME -->
-  <section class="section" id="workspace" aria-labelledby="workspace-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-5">
-          <h2 id="workspace-h">Antrean video YouTube dalam Marco Tube</h2>
+  <main id="top">
+    <section class="downloader-stage" id="download" aria-labelledby="app-h">
+      <div class="wrap stage-inner">
+        <div class="stage-head">
+          <h1 id="app-h">Download video YouTube</h1>
         </div>
-        <div class="span-6 start-7 stack-4">
-          <p class="t-lead">Tempel tautan YouTube, pilih resolusi MP4 atau bitrate MP3, lalu pantau proses yt-dlp dan FFmpeg secara langsung di 127.0.0.1:8765.</p>
-          <a class="link" href="#setup">Lihat langkah instalasi</a>
-        </div>
-      </div>
 
-      <div class="ui app fill frame" role="img" aria-label="Jendela aplikasi Marco Tube yang memperlihatkan antrean unduhan di panel kiri dan alur pemrosesan yt-dlp serta FFmpeg di panel kanan" data-ui-pause-host>
-        <div class="app__pane app__pane--list">
-          <div class="ui ui-panel ui-win" data-ui="window" data-ui-still data-open="Antre" data-work="Proses" data-done="Selesai">
-            <div class="ui-win__bar">
-              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="ui-win__crumb">Marco Tube <i>/</i> <b>Antrean</b></span>
-              <span class="ui-spacer"></span>
-              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Cari</span><span class="ui-kbd">/</span></span>
+        <section class="server-panel" id="serverPanel" hidden aria-label="Pengaturan server backend">
+          <div class="server-panel-head">
+            <div>
+              <h2 class="server-panel-title">Sambungkan server backend Marco Tube</h2>
+              <p class="server-panel-desc" id="serverPanelDesc">Masukkan URL backend (Render, Hugging Face Spaces, Cloudflare Tunnel, atau http://127.0.0.1:8765).</p>
             </div>
-            <div class="ui-win__body">
-              <nav class="ui-win__side" aria-hidden="true">
-                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Semua<em>10</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M6.5 6.2 10 8l-3.5 1.8z"/></svg>Video<em>6</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="5.5" cy="11.5" r="2"/><circle cx="11.5" cy="10.5" r="2"/><path d="M7.5 11.5V4.5l6-1v7"/></svg>Audio<em>4</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Selesai</span>
-                <span class="ui-win__label">Folder</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>downloads</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>riwayat</span>
-              </nav>
-              <div class="ui-win__main">
-                <div class="ui-win__cols" aria-hidden="true"><span>Format</span><span>Judul video</span><span>Status</span><span>Ukuran</span></div>
-                <ul class="ui-win__rows">
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">4K</span><span class="ui-win__who">MP4 2160p</span><span class="ui-win__sub">Big Buck Bunny 60fps 4K</span><span class="ui-win__st is-you" data-st>Proses</span><span class="ui-win__age">1.4G</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">HD</span><span class="ui-win__who">MP4 1080p</span><span class="ui-win__sub">Tutorial Seduh V60 1 Menit</span><span class="ui-win__st is-done" data-st>Selesai</span><span class="ui-win__age">18M</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">A3</span><span class="ui-win__who">MP3 320k</span><span class="ui-win__sub">Sesi Akustik Malam Studio</span><span class="ui-win__st is-done" data-st>Selesai</span><span class="ui-win__age">11M</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">HD</span><span class="ui-win__who">MP4 720p</span><span class="ui-win__sub">Kuliah Arsitektur Basis Data</span><span class="ui-win__st is-done" data-st>Selesai</span><span class="ui-win__age">142M</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">M4</span><span class="ui-win__who">M4A Asli</span><span class="ui-win__sub">Diskusi Desain Produk 08</span><span class="ui-win__st is-done" data-st>Selesai</span><span class="ui-win__age">34M</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">2K</span><span class="ui-win__who">MP4 1440p</span><span class="ui-win__sub">Dokumentasi Gunung Rinjani</span><span class="ui-win__st is-done" data-st>Selesai</span><span class="ui-win__age">486M</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">A2</span><span class="ui-win__who">MP3 192k</span><span class="ui-win__sub">Rekaman Piano Ruang Tengah</span><span class="ui-win__st is-done" data-st>Selesai</span><span class="ui-win__age">6.5M</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">HD</span><span class="ui-win__who">MP4 1080p</span><span class="ui-win__sub">Panduan Kamera Mirrorles</span><span class="ui-win__st is-done" data-st>Selesai</span><span class="ui-win__age">215M</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">SD</span><span class="ui-win__who">MP4 480p</span><span class="ui-win__sub">Ringkasan Pertandingan Liga</span><span class="ui-win__st is-done" data-st>Selesai</span><span class="ui-win__age">45M</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">A1</span><span class="ui-win__who">MP3 128k</span><span class="ui-win__sub">Catatan Audio Mingguan 14</span><span class="ui-win__st is-done" data-st>Selesai</span><span class="ui-win__age">4.3M</span></li>
-                </ul>
+            <span class="server-badge" id="serverBadge">Belum terhubung</span>
+          </div>
+          <form class="server-form" id="serverForm" novalidate>
+            <label for="serverUrlInput" class="sr-only">URL server backend Marco Tube</label>
+            <input
+              type="url"
+              id="serverUrlInput"
+              class="server-input"
+              placeholder="https://marcotube-api.onrender.com atau https://xxxx.trycloudflare.com"
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <button type="submit" class="btn btn--primary server-connect-btn" id="serverConnectBtn">Sambungkan</button>
+            <button type="button" class="btn btn--secondary server-share-btn" id="serverShareBtn" hidden>Salin tautan</button>
+          </form>
+          <p class="server-error" id="serverError" role="alert" hidden></p>
+        </section>
+
+        <form class="url-form" id="inspectForm" novalidate>
+          <div class="url-bar" id="urlBar">
+            <label for="urlInput" class="sr-only">Tautan video YouTube</label>
+            <input
+              type="url"
+              id="urlInput"
+              class="url-input"
+              placeholder="https://www.youtube.com/watch?v=..."
+              autocomplete="off"
+              spellcheck="false"
+              required
+            >
+            <div class="url-inline-actions">
+              <button type="button" class="inline-clear-btn" id="clearBtn" hidden aria-label="Hapus tautan">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+                </svg>
+              </button>
+              <button type="button" class="paste-btn" id="pasteBtn">Tempel</button>
+            </div>
+            <button type="submit" class="btn btn--primary submit-btn" id="inspectBtn">
+              <span class="btn-spinner" id="inspectSpinner" hidden aria-hidden="true"></span>
+              <span id="inspectBtnLabel">Periksa tautan</span>
+            </button>
+          </div>
+          <p class="input-hint">Mendukung youtube.com, youtu.be, Shorts, YouTube Music, atau ID video 11 karakter.</p>
+        </form>
+
+        <div class="alert-box" id="errorBox" role="alert" hidden>
+          <span id="errorText"></span>
+        </div>
+
+        <div class="result-panel skeleton-panel" id="loadingPanel" hidden aria-live="polite">
+          <div class="skeleton-media"></div>
+          <div class="skeleton-body">
+            <div class="skeleton-line w-80"></div>
+            <div class="skeleton-line w-45"></div>
+            <div class="skeleton-bar"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+          </div>
+        </div>
+
+        <div class="result-panel" id="resultPanel" hidden aria-live="polite">
+          <div class="video-overview">
+            <div class="thumb-frame">
+              <img id="videoThumb" src="" alt="Pratinjau video YouTube" referrerpolicy="no-referrer">
+              <span class="thumb-duration" id="videoDuration">0:00</span>
+            </div>
+            <div class="video-meta">
+              <h2 class="video-title" id="videoTitle"></h2>
+              <p class="video-channel" id="videoChannel"></p>
+              <p class="video-stats" id="videoStats"></p>
+              <a id="videoOriginalLink" class="original-link" href="#" target="_blank" rel="noopener noreferrer">Buka tautan asli di YouTube</a>
+            </div>
+          </div>
+
+          <div class="format-workspace">
+            <div class="quick-download-bar">
+              <label for="quickSelect" class="sr-only">Pilih kualitas cepat</label>
+              <div class="select-wrap">
+                <select id="quickSelect" class="quick-select"></select>
+                <svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
               </div>
+              <button type="button" class="btn btn--primary quick-dl-btn" id="quickDownloadBtn">Download format ini</button>
             </div>
-          </div>
-        </div>
 
-        <div class="app__pane app__pane--open" data-ui-loop>
-          <div class="ui ui-panel ui-pipe" data-ui="pipeline-board">
-            <div class="ui-pipe__head">
-              <svg class="ui-icon ui-pipe__branch" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="5" r="1.5"/><path d="M4.5 5v6M11.5 6.5c0 2.6-2.2 3.6-5.6 4.6"/></svg>
-              <span class="ui-pipe__repo">marco-tube</span><i class="ui-pipe__slash">/</i><code class="ui-pipe__ref">2160p</code>
-              <span class="ui-pipe__run">#042</span>
-              <span class="ui-spacer"></span>
-              <span class="ui-pipe__total"><svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.5" r="5.5"/><path d="M8 5.5v3l2 1.25M6.5 1.75h3"/></svg><span data-pipe-total>18 dtk</span></span>
-              <span class="ui-chip ui-chip--ink ui-chip--live ui-pipe__chip" data-pipe-chip data-done="Selesai">Berjalan</span>
+            <div class="format-tabs" role="tablist" aria-label="Pilih jenis berkas">
+              <button type="button" role="tab" id="tabVideo" class="format-tab is-active" aria-selected="true" data-tab="video">Video MP4</button>
+              <button type="button" role="tab" id="tabAudio" class="format-tab" aria-selected="false" data-tab="audio">Audio MP3 / M4A</button>
             </div>
-            <div class="ui-pipe__commit">
-              <span class="ui-avatar" data-tone="1">MT</span>
-              <span class="ui-pipe__msg">Big Buck Bunny 60fps 4K</span>
-              <code class="ui-pipe__sha">aqz-KE-bpKQ</code>
-              <button class="ui-btn ui-btn--ghost ui-btn--sm ui-pipe__btn" type="button" tabindex="-1" data-pipe-btn data-done="Buka">Batal</button>
-            </div>
-            <ol class="ui-pipe__steps">
-              <li class="ui-pipe__step is-done" data-step="inspect"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="youtube" src="assets/icons/youtube.svg" alt="" width="18" height="18" loading="lazy"></span><span class="ui-pipe__nm">Cek</span></span><code class="ui-pipe__cmd">yt-dlp --dump-json</code><span class="ui-pipe__time" data-time>2s</span><span class="ui-pipe__bar"><i></i></span></li>
-              <li class="ui-pipe__step is-done" data-step="jsc"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="nodejs" src="assets/icons/nodejs.svg" alt="" width="18" height="18" loading="lazy"></span><span class="ui-pipe__nm">Urai</span></span><code class="ui-pipe__cmd">jsc:node player</code><span class="ui-pipe__time" data-time>1s</span><span class="ui-pipe__bar"><i></i></span></li>
-              <li class="ui-pipe__step is-run" data-step="video" style="--k:0.72"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="video" src="assets/icons/video.svg" alt="" width="18" height="18" loading="lazy"></span><span class="ui-pipe__nm">Video</span></span><code class="ui-pipe__cmd">315 VP9 2160p</code><span class="ui-pipe__time" data-time="11s">8s</span><span class="ui-pipe__bar"><i></i></span></li>
-              <li class="ui-pipe__step" data-step="audio"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="audio" src="assets/icons/audio.svg" alt="" width="18" height="18" loading="lazy"></span><span class="ui-pipe__nm">Audio</span></span><code class="ui-pipe__cmd">140 m4a 128k</code><span class="ui-pipe__time" data-time="2s">Antre</span><span class="ui-pipe__bar"><i></i></span></li>
-              <li class="ui-pipe__step" data-step="merge"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="logos:ffmpeg-icon" src="assets/icons/ffmpeg-icon.svg" alt="" width="18" height="18" loading="lazy"></span><span class="ui-pipe__nm">Mux</span></span><code class="ui-pipe__cmd">ffmpeg -c copy</code><span class="ui-pipe__time" data-time="2s">Antre</span><span class="ui-pipe__bar"><i></i></span></li>
-            </ol>
-            <div class="ui-pipe__log" aria-hidden="true">
-              <span class="ui-pipe__line" data-step="inspect"><b>$</b>yt-dlp --no-playlist --js-runtimes node aqz-KE-bpKQ</span>
-              <span class="ui-pipe__line" data-step="inspect">Ditemukan 61 format video dan audio (144p hingga 2160p 60fps)</span>
-              <span class="ui-pipe__line" data-step="jsc"><b>$</b>[jsc:node] Memecahkan tanda tangan pemutar YouTube</span>
-              <span class="ui-pipe__line" data-step="jsc">Format terpilih: 315 (VP9 2160p) + 140 (AAC 128 kbps)</span>
-              <span class="ui-pipe__line is-on" data-step="video"><b>$</b>Mengunduh aliran video 2160p ke folder lokal</span>
-              <span class="ui-pipe__line is-on" data-step="video">Progres 72% · 14.8 MB/s · sisa 4 dtk</span>
-              <span class="ui-pipe__line is-on" data-step="video">Aliran HTTPS langsung aktif tanpa batas server</span>
-              <span class="ui-pipe__line" data-step="audio"><b>$</b>Mengunduh trek audio 140 m4a (10.3 MB)</span>
-              <span class="ui-pipe__line" data-step="audio">Trek audio selesai diunduh 100%</span>
-              <span class="ui-pipe__line" data-step="merge"><b>$</b>ffmpeg -i video.webm -i audio.m4a -c copy out.mp4</span>
-              <span class="ui-pipe__line" data-step="merge">Tersimpan: downloads/Big Buck Bunny 2160p.mp4</span>
+
+            <div class="format-table-wrap">
+              <table class="format-table" aria-label="Daftar pilihan kualitas">
+                <thead>
+                  <tr>
+                    <th scope="col">Kualitas</th>
+                    <th scope="col">Format</th>
+                    <th scope="col">Ukuran</th>
+                    <th scope="col" class="col-action">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="formatTableBody"></tbody>
+              </table>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- SCREENS 3-4: FEATURES 2x2 (.g2, .ground-surface, DEALT MOMENT iris-opens) -->
-  <section class="section g2 ground-surface" id="features" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="features-h">
-    <div class="wrap">
-      <div class="group">
-        <div class="section-head">
-          <h2 id="features-h">Satu pengunduh untuk video dan audio. <span class="muted">Berjalan lokal di komputer Anda.</span></h2>
+    <section class="history-section" id="riwayat" aria-labelledby="history-h">
+      <div class="wrap">
+        <div class="section-header-row">
+          <div>
+            <h2 id="history-h">Antrean dan riwayat download</h2>
+            <p class="section-desc" id="downloadDirCaption">Siap menerima tautan YouTube.</p>
+          </div>
+          <label class="autosave-toggle">
+            <input type="checkbox" id="autoSaveToggle">
+            <span>Otomatis salin ke download browser</span>
+          </label>
         </div>
-        <div class="grid">
-          <article class="card card--row card--open m-nolift span-6">
-            <h3>Gabungkan video 4K dengan FFmpeg</h3>
-            <p>Aliran video 2160p dan audio AAC disatukan langsung menjadi MP4 tanpa re-encode yang memperlambat komputer.</p>
-            <div class="panel" data-fx="soft-light-bars" data-fx-seed="21" data-fx-params='{"drift":0}'>
-              <div class="stage stage--fade-b">
-                <div class="at-rise fit" style="--fit-max:390px;--ax:max(24px, 50% - 195px);--ay:calc(100% - 184px);--ay-sm:calc(100% - 168px)" data-ui-loop>
-                  <div class="ui ui-notify" data-ui="notify">
-                    <ul class="ui-notify__list" data-notify-list>
-                      <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">MP4 2160p selesai digabung<time>baru</time></span><span class="ui-note__body">Big Buck Bunny 2160p.mp4 · 1.4 GB</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Buka</span></li>
-                      <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="4">A3</span><span class="ui-note__text"><span class="ui-note__title">Konversi MP3 320 kbps selesai<time>3m</time></span><span class="ui-note__body">Sesi Akustik Malam 320k.mp3</span></span></li>
-                      <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">4 file tersimpan di folder lokal<time>9m</time></span><span class="ui-note__body">Siap dibuka lewat File Explorer</span></span></li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
 
-          <article class="card card--row card--open m-nolift span-6">
-            <h3>Atur opsi unduhan lokal Marco Tube</h3>
-            <p>Aktifkan penyimpanan otomatis ke browser, utamakan codec H.264, atau simpan audio M4A tanpa konversi ulang.</p>
-            <div class="panel" data-fx="soft-light-bars" data-fx-seed="34" data-fx-params='{"drift":0}'>
-              <div class="stage stage--fade-b">
-                <div class="at-right to-edge" style="--ax:32px;--ay:44px;--ay-sm:16px">
-                  <div class="ui ui-panel ui-toggles" data-ui="toggles" data-ui-still>
-                    <div class="ui-head">
-                      <svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 4v3.6c0 3-2.1 5.4-5 6.6-2.9-1.2-5-3.6-5-6.6V4z"/><path d="m5.8 8 1.6 1.6 3-3.2"/></svg>
-                      <div class="ui-title">Aturan lokal</div>
-                      <span class="ui-spacer"></span>
-                      <div class="ui-meta" data-tg-count>4/5 aktif</div>
-                    </div>
-                    <ul class="ui-toggles__list">
-                      <li class="ui-tg">
-                        <span class="ui-tg__text"><span class="ui-tg__label">Utamakan codec H.264</span><span class="ui-tg__sub">Kompatibel di semua pemutar</span></span>
-                        <button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Utamakan codec H.264" tabindex="-1"><i></i></button>
-                      </li>
-                      <li class="ui-tg">
-                        <span class="ui-tg__text"><span class="ui-tg__label">Gabungkan DASH otomatis</span><span class="ui-tg__sub">Video 1080p dan 4K dengan FFmpeg</span></span>
-                        <button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Gabungkan DASH otomatis" tabindex="-1"><i></i></button>
-                      </li>
-                      <li class="ui-tg">
-                        <span class="ui-tg__text"><span class="ui-tg__label">Otomatis unduh ke browser</span><span class="ui-tg__sub">Salin file ke folder Unduhan</span></span>
-                        <button class="ui-switch" type="button" role="switch" aria-checked="false" aria-label="Otomatis unduh ke browser" tabindex="-1"><i></i></button>
-                      </li>
-                      <li class="ui-tg">
-                        <span class="ui-tg__text"><span class="ui-tg__label">Simpan riwayat sesi</span><span class="ui-tg__sub">Tersimpan lokal di history.json</span></span>
-                        <button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Simpan riwayat sesi" tabindex="-1"><i></i></button>
-                      </li>
-                      <li class="ui-tg">
-                        <span class="ui-tg__text"><span class="ui-tg__label">Bersihkan file parsial</span><span class="ui-tg__sub">Hapus sisa .part saat batal</span></span>
-                        <button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Bersihkan file parsial" tabindex="-1"><i></i></button>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
+        <div class="history-empty" id="historyEmpty">
+          <p>Belum ada download di sesi ini. Tempel tautan YouTube di atas untuk memulai download pertama Anda.</p>
         </div>
+
+        <div class="history-list" id="historyList" hidden></div>
       </div>
+    </section>
+  </main>
 
-      <div class="grid">
-        <article class="card card--row card--open m-nolift span-6">
-          <h3>Rapikan berkas video MP4 dan MP3</h3>
-          <p>Setiap berkas diberi nama judul bersih dengan penanda resolusi MP4 atau bitrate MP3 agar file lama tidak tertimpa.</p>
-          <div class="panel" data-fx="soft-light-bars" data-fx-seed="48" data-fx-params='{"drift":0}'>
-            <div class="stage stage--fade-br">
-              <div class="at-corner wide" style="--w:640px;--ax:32px;--ay:40px;--ay-sm:16px">
-                <div class="ui ui-files" data-ui="files" data-ui-still data-reading="Menyimpan {n} dari {total}">
-                  <div class="ui-files__status"><span class="ui-dot"></span><span data-files-status>6 file tersimpan</span></div>
-                  <ul class="ui-files__grid">
-                    <li class="ui-file is-done">
-                      <span class="ui-file__icon"><img data-icon="video" src="assets/icons/video.svg" alt="" width="24" height="24" loading="lazy"></span>
-                      <span class="ui-file__name">Bunny 4K.mp4</span>
-                      <span class="ui-file__kind">MP4 2160p</span>
-                      <span class="ui-file__bar"><i></i></span>
-                      <span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    </li>
-                    <li class="ui-file is-done">
-                      <span class="ui-file__icon"><img data-icon="audio" src="assets/icons/audio.svg" alt="" width="24" height="24" loading="lazy"></span>
-                      <span class="ui-file__name">Akustik.mp3</span>
-                      <span class="ui-file__kind">MP3 320 kbps</span>
-                      <span class="ui-file__bar"><i></i></span>
-                      <span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    </li>
-                    <li class="ui-file is-done">
-                      <span class="ui-file__icon"><img data-icon="video" src="assets/icons/video.svg" alt="" width="24" height="24" loading="lazy"></span>
-                      <span class="ui-file__name">V60 1080p.mp4</span>
-                      <span class="ui-file__kind">Shorts 60fps</span>
-                      <span class="ui-file__bar"><i></i></span>
-                      <span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    </li>
-                    <li class="ui-file is-done">
-                      <span class="ui-file__icon"><img data-icon="audio" src="assets/icons/audio.svg" alt="" width="24" height="24" loading="lazy"></span>
-                      <span class="ui-file__name">Diskusi.m4a</span>
-                      <span class="ui-file__kind">Audio asli</span>
-                      <span class="ui-file__bar"><i></i></span>
-                      <span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    </li>
-                    <li class="ui-file is-done">
-                      <span class="ui-file__icon"><img data-icon="video" src="assets/icons/video.svg" alt="" width="24" height="24" loading="lazy"></span>
-                      <span class="ui-file__name">Kuliah 720p.mp4</span>
-                      <span class="ui-file__kind">MP4 720p</span>
-                      <span class="ui-file__bar"><i></i></span>
-                      <span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    </li>
-                    <li class="ui-file is-done">
-                      <span class="ui-file__icon"><img data-icon="audio" src="assets/icons/audio.svg" alt="" width="24" height="24" loading="lazy"></span>
-                      <span class="ui-file__name">Catatan.mp3</span>
-                      <span class="ui-file__kind">MP3 192 kbps</span>
-                      <span class="ui-file__bar"><i></i></span>
-                      <span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-        <article class="card card--row card--open m-nolift span-6">
-          <h3>Hubungkan YouTube ke 6 komponen lokal</h3>
-          <p>Marco Tube menghubungkan sumber YouTube dengan Python, Node.js, dan FFmpeg untuk menulis keluaran MP4 dan MP3.</p>
-          <div class="panel">
-            <div class="dg" data-diagram data-dg-still><script type="application/json">{
-              "layout": "hub",
-              "ground": "none",
-              "alt": "Marco Tube menghubungkan YouTube, Python, Node.js, FFmpeg, keluaran MP4, dan keluaran MP3 secara lokal.",
-              "center": { "label": "Marco Tube", "icon": "logos:ffmpeg-icon" },
-              "spokes": [
-                { "label": "YouTube", "icon": "youtube" },
-                { "label": "Python", "icon": "python" },
-                { "label": "Node.js", "icon": "nodejs" },
-                { "label": "MP4", "icon": "video" },
-                { "label": "MP3", "icon": "audio" },
-                { "label": "Folder", "icon": "ui:folder" }
-              ]
-            }</script></div>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- SCREEN 5: TABS-TOUR SETUP (page's one [data-visual] gradient-mesh) -->
-  <section class="section" id="setup" aria-labelledby="setup-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-5 stack-5">
-          <div class="section-head">
-            <h2 id="setup-h">Instalasi Marco Tube di 3 sistem</h2>
-            <p>Ekstrak marco-tube.zip, pastikan Python 3 dan FFmpeg tersedia, lalu jalankan peluncur satu klik.</p>
-          </div>
-
-          <div class="tabs" role="tablist" aria-label="Pilih sistem operasi">
-            <button class="tab" type="button" role="tab" id="t-win" aria-selected="true" aria-controls="tab-win screen-win">Pasang di Windows</button>
-            <button class="tab" type="button" role="tab" id="t-mac" aria-selected="false" aria-controls="tab-mac screen-mac">Pasang di macOS</button>
-            <button class="tab" type="button" role="tab" id="t-lin" aria-selected="false" aria-controls="tab-lin screen-lin">Pasang di Linux</button>
-          </div>
-
-          <div class="stack-4" id="tab-win" role="tabpanel" aria-labelledby="t-win">
-            <p>Pasang Python 3 dan FFmpeg lewat winget, lalu klik dua kali <code>start.bat</code> di folder hasil ekstrak untuk membuka <code>127.0.0.1:8765</code>.</p>
-            <a class="link" href="#faq">Baca pertanyaan instalasi</a>
-          </div>
-
-          <div class="stack-4" id="tab-mac" role="tabpanel" aria-labelledby="t-mac" hidden>
-            <p>Pasang Python 3 dan FFmpeg lewat Homebrew, lalu buka Terminal di folder <code>marco-tube</code> dan jalankan <code>./start.sh</code>.</p>
-            <a class="link" href="#faq">Baca pertanyaan instalasi</a>
-          </div>
-
-          <div class="stack-4" id="tab-lin" role="tabpanel" aria-labelledby="t-lin" hidden>
-            <p>Pasang <code>python3-venv</code> dan <code>ffmpeg</code> dari repositori distro Anda, lalu jalankan <code>./start.sh</code> untuk membuka server lokal.</p>
-            <a class="link" href="#faq">Baca pertanyaan instalasi</a>
-          </div>
-        </div>
-
-        <div class="frame frame--split span-6 start-7" data-visual data-fx="gradient-mesh" data-fx-seed="17" data-fx-params='{"speed":0.25}'>
-          <div class="stage">
-            <div class="at-rise fit" id="screen-win" style="--fit-max:470px;--ax:max(24px, 50% - 235px);--ay:44px;--ay-sm:16px" data-ui-loop>
-              <div class="ui ui-panel ui-term" data-ui="terminal-run">
-                <div class="ui-term__head">
-                  <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="ui-term__title">marco-tube</span>
-                  <span class="ui-meta">PowerShell</span>
-                  <span class="ui-spacer"></span>
-                  <span class="ui-chip ui-chip--plain ui-term__branch">Windows</span>
-                </div>
-                <div class="ui-term__screen" data-term-screen>
-                  <div class="ui-term__track" data-term-track>
-                    <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~\marco-tube</span><span class="ui-term__sig">&gt;</span><span class="ui-term__typed" data-term-cmd>.\start.bat</span></div>
-                    <div class="ui-term__ln ui-term__meter" data-term-out data-term-meter><span class="ui-term__bar" style="--p:1"><i></i></span><span class="ui-term__count" data-term-count>4 dari 4 tahap</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">winget Python 3.12 + FFmpeg</span><span class="ui-term__n">siap</span><span class="ui-term__t">0.4s</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">.venv/Scripts/python.exe</span><span class="ui-term__n">aktif</span><span class="ui-term__t">1.1s</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">yt-dlp + FastAPI + Uvicorn</span><span class="ui-term__n">terpasang</span><span class="ui-term__t">2.3s</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">http://127.0.0.1:8765</span><span class="ui-term__n">terbuka</span><span class="ui-term__t">0.2s</span></div>
-                    <div class="ui-term__ln ui-term__gap" data-term-out aria-hidden="true"></div>
-                    <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">Server</span><span class="ui-term__val">127.0.0.1:8765</span><span class="ui-term__dim">(lokal)</span></div>
-                    <div class="ui-term__ln ui-term__done" data-term-out data-term-done><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>Siap</b><span class="ui-term__dim">dalam 4.0s</span></div>
-                    <div class="ui-term__ln ui-term__cmd" data-term-next><span class="ui-term__cwd">~\marco-tube</span><span class="ui-term__sig">&gt;</span><span class="ui-term__typed"></span><i class="ui-term__caret" aria-hidden="true"></i></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="at-rise fit" id="screen-mac" style="--fit-max:470px;--ax:max(24px, 50% - 235px);--ay:44px;--ay-sm:16px" hidden>
-              <div class="ui ui-panel ui-term" data-ui="terminal-run">
-                <div class="ui-term__head">
-                  <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="ui-term__title">marco-tube</span>
-                  <span class="ui-meta">zsh</span>
-                  <span class="ui-spacer"></span>
-                  <span class="ui-chip ui-chip--plain ui-term__branch">macOS</span>
-                </div>
-                <div class="ui-term__screen" data-term-screen>
-                  <div class="ui-term__track" data-term-track>
-                    <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/marco-tube</span><span class="ui-term__sig">$</span><span class="ui-term__typed" data-term-cmd>./start.sh</span></div>
-                    <div class="ui-term__ln ui-term__meter" data-term-out data-term-meter><span class="ui-term__bar" style="--p:1"><i></i></span><span class="ui-term__count" data-term-count>4 dari 4 tahap</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">brew install python ffmpeg</span><span class="ui-term__n">siap</span><span class="ui-term__t">0.5s</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">.venv/bin/python</span><span class="ui-term__n">aktif</span><span class="ui-term__t">0.9s</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">yt-dlp + FastAPI + Uvicorn</span><span class="ui-term__n">terpasang</span><span class="ui-term__t">1.9s</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">open http://127.0.0.1:8765</span><span class="ui-term__n">terbuka</span><span class="ui-term__t">0.2s</span></div>
-                    <div class="ui-term__ln ui-term__gap" data-term-out aria-hidden="true"></div>
-                    <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">Server</span><span class="ui-term__val">127.0.0.1:8765</span><span class="ui-term__dim">(lokal)</span></div>
-                    <div class="ui-term__ln ui-term__done" data-term-out data-term-done><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>Siap</b><span class="ui-term__dim">dalam 3.5s</span></div>
-                    <div class="ui-term__ln ui-term__cmd" data-term-next><span class="ui-term__cwd">~/marco-tube</span><span class="ui-term__sig">$</span><span class="ui-term__typed"></span><i class="ui-term__caret" aria-hidden="true"></i></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="at-rise fit" id="screen-lin" style="--fit-max:470px;--ax:max(24px, 50% - 235px);--ay:44px;--ay-sm:16px" hidden>
-              <div class="ui ui-panel ui-term" data-ui="terminal-run">
-                <div class="ui-term__head">
-                  <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="ui-term__title">marco-tube</span>
-                  <span class="ui-meta">bash</span>
-                  <span class="ui-spacer"></span>
-                  <span class="ui-chip ui-chip--plain ui-term__branch">Linux</span>
-                </div>
-                <div class="ui-term__screen" data-term-screen>
-                  <div class="ui-term__track" data-term-track>
-                    <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/marco-tube</span><span class="ui-term__sig">$</span><span class="ui-term__typed" data-term-cmd>./start.sh</span></div>
-                    <div class="ui-term__ln ui-term__meter" data-term-out data-term-meter><span class="ui-term__bar" style="--p:1"><i></i></span><span class="ui-term__count" data-term-count>4 dari 4 tahap</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">apt python3-venv ffmpeg</span><span class="ui-term__n">siap</span><span class="ui-term__t">0.4s</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">.venv/bin/python</span><span class="ui-term__n">aktif</span><span class="ui-term__t">0.8s</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">yt-dlp + FastAPI + Uvicorn</span><span class="ui-term__n">terpasang</span><span class="ui-term__t">1.7s</span></div>
-                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">xdg-open 127.0.0.1:8765</span><span class="ui-term__n">terbuka</span><span class="ui-term__t">0.2s</span></div>
-                    <div class="ui-term__ln ui-term__gap" data-term-out aria-hidden="true"></div>
-                    <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">Server</span><span class="ui-term__val">127.0.0.1:8765</span><span class="ui-term__dim">(lokal)</span></div>
-                    <div class="ui-term__ln ui-term__done" data-term-out data-term-done><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>Siap</b><span class="ui-term__dim">dalam 3.1s</span></div>
-                    <div class="ui-term__ln ui-term__cmd" data-term-next><span class="ui-term__cwd">~/marco-tube</span><span class="ui-term__sig">$</span><span class="ui-term__typed"></span><i class="ui-term__caret" aria-hidden="true"></i></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SCREEN 6: FAQ (open answers, .ground-surface) -->
-  <section class="section ground-surface" id="faq" aria-labelledby="faq-h">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-5 stack-4">
-          <h2 id="faq-h">FAQ pengunduh lokal Marco Tube</h2>
-          <p>Detail persyaratan lokal, pembaruan yt-dlp, dan batas format Marco Tube.</p>
-          <a class="link" href="#setup">Kembali ke panduan pasang</a>
-          <div class="faq-icons" role="img" aria-label="Teknologi dan sistem yang didukung Marco Tube: YouTube, Python, Node.js, FFmpeg, Windows, macOS, dan Linux">
-            <img data-icon="youtube" src="assets/icons/youtube.svg" alt="" width="28" height="28" loading="lazy">
-            <img data-icon="python" src="assets/icons/python.svg" alt="" width="28" height="28" loading="lazy">
-            <img data-icon="nodejs" src="assets/icons/nodejs.svg" alt="" width="28" height="28" loading="lazy">
-            <img data-icon="logos:ffmpeg-icon" src="assets/icons/ffmpeg-icon.svg" alt="" width="28" height="28" loading="lazy">
-            <img data-icon="windows" src="assets/icons/windows.svg" alt="" width="28" height="28" loading="lazy">
-            <img data-icon="apple" src="assets/icons/apple.svg" alt="" width="28" height="28" loading="lazy">
-            <img data-icon="linux-tux" src="assets/icons/linux-tux.svg" alt="" width="28" height="28" loading="lazy">
-          </div>
-        </div>
-        <div class="faq span-6 start-7">
-          <div class="faq__item">
-            <h3>Mengapa Marco Tube dijalankan lokal di komputer?</h3>
-            <p>Browser memblokir aliran YouTube lintas domain. Berjalan di 127.0.0.1:8765 membuat yt-dlp dan FFmpeg menyimpan berkas langsung ke komputer Anda.</p>
-          </div>
-          <div class="faq__item">
-            <h3>Apakah siaran langsung YouTube didukung?</h3>
-            <p>Belum. Marco Tube mengunduh video publik, Shorts, dan YouTube Music yang selesai tayang; siaran langsung aktif belum diproses.</p>
-          </div>
-          <div class="faq__item">
-            <h3>Apakah Python 3 dan FFmpeg wajib terpasang?</h3>
-            <p>Ya. Skrip start.bat atau start.sh otomatis menyiapkan paket Python terisolasi pada pemakaian pertama.</p>
-          </div>
-          <div class="faq__item">
-            <h3>Bagaimana memperbarui yt-dlp saat YouTube berubah?</h3>
-            <p>Jalankan update-ytdlp.bat di Windows atau update-ytdlp.sh di macOS dan Linux untuk memperbarui mesin yt-dlp.</p>
-          </div>
-          <div class="faq__item">
-            <h3>Di mana berkas video dan riwayat lokal disimpan?</h3>
-            <p>Seluruh berkas MP4, MP3, dan M4A masuk ke folder downloads lokal Anda. Tidak ada tautan atau riwayat yang dikirim ke server luar.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-</main>
-
-<!-- SCREEN 7: FOOTER.CLOSING (close-word + footer-columns) -->
-<footer class="footer closing" id="contact" aria-labelledby="close-h">
-  <div class="wrap">
-    <div class="closing__cta close--word">
-      <div class="section-head--split">
-        <div>
-          <h2 id="close-h">Unduh Marco Tube untuk video YouTube</h2>
-          <p class="t-lead">Paket ZIP 26 KB untuk Windows, macOS, dan Linux.</p>
-        </div>
-        <a class="btn btn--primary" href="marco-tube.zip" download="marco-tube.zip">Unduh Marco Tube<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-      </div>
-      <p class="close__word" aria-hidden="true">Marco Tube</p>
-    </div>
-
-    <div class="closing__links">
-      <div class="grid">
-        <div class="span-4 stack-4">
-          <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>Marco Tube</a>
-          <p class="footer__lede">Pengunduh video YouTube lokal untuk desktop.</p>
-        </div>
-        <div class="span-2 footer__col">
-          <h3>Fitur</h3>
-          <ul>
-            <li><a href="#features">Video MP4 4K</a></li>
-            <li><a href="#features">Audio MP3 320k</a></li>
-          </ul>
-        </div>
-        <div class="span-2 footer__col">
-          <h3>Antarmuka</h3>
-          <ul>
-            <li><a href="#workspace">Antrean lokal</a></li>
-            <li><a href="#workspace">Alur FFmpeg</a></li>
-          </ul>
-        </div>
-        <div class="span-2 footer__col">
-          <h3>Instalasi</h3>
-          <ul>
-            <li><a href="#setup">Windows</a></li>
-            <li><a href="#setup">macOS dan Linux</a></li>
-          </ul>
-        </div>
-        <div class="span-2 footer__col">
-          <h3>Pertanyaan</h3>
-          <ul>
-            <li><a href="#faq">Persyaratan sistem</a></li>
-            <li><a href="privacy.html">Privasi</a></li>
-            <li><a href="terms.html">Ketentuan</a></li>
-          </ul>
-        </div>
-      </div>
-      <div class="footer__legal">
-        <span>&copy; 2026 Marco Tube</span>
-        <div class="socials"></div>
-        <span class="credits">Nama dan ikon produk adalah merek dagang pemilik masing-masing.</span>
-      </div>
-    </div>
-  </div>
-</footer>
-
-<nav class="actionbar" aria-label="Aksi cepat">
-  <a class="btn btn--primary" href="marco-tube.zip" download="marco-tube.zip">Unduh Marco Tube</a>
-</nav>
-
-<script type="module" src="assets/system.js"></script>
-<script type="module" src="assets/motion/motion.js"></script>
-<script type="module" src="assets/layout/layout.js"></script>
-<script type="module" src="assets/diagrams/mount.js"></script>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>

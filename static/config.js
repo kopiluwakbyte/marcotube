@@ -1,0 +1,3 @@
+// Isi URL backend Marco Tube Anda (mis. https://marcotube-api.onrender.com atau https://xxx.trycloudflare.com)
+// Biarkan kosong ("") jika berjalan di server yang sama atau ingin memakai parameter ?api=...
+window.MARCOTUBE_API_URL = "";

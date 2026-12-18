@@ -1,18 +1,90 @@
 (() => {
   "use strict";
 
+  const STORAGE_API_KEY = "mt_api_base";
+  const STORAGE_CLIENT_KEY = "mt_client_id";
+  const STORAGE_AUTOSAVE_KEY = "mt_auto_save";
+
+  function getOrCreateClientId() {
+    let cid = localStorage.getItem(STORAGE_CLIENT_KEY);
+    if (!cid) {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        cid = window.crypto.randomUUID();
+      } else {
+        cid = `mt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      }
+      localStorage.setItem(STORAGE_CLIENT_KEY, cid);
+    }
+    return cid;
+  }
+
+  function normalizeApiBase(raw) {
+    const val = (raw || "").trim().replace(/\/+$/, "");
+    if (!val) return "";
+    if (/^https?:\/\//i.test(val)) return val;
+    if (/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(val)) return `http://${val}`;
+    return `https://${val}`;
+  }
+
+  function isLocalOriginHost(hostname) {
+    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname === "[::1]";
+  }
+
+  function isGitHubPagesOrStaticHost() {
+    const host = window.location.hostname.toLowerCase();
+    return host.endsWith(".github.io") || window.location.protocol === "file:";
+  }
+
+  const queryParams = new URLSearchParams(window.location.search);
+  const queryApi = normalizeApiBase(queryParams.get("api") || "");
+  const configuredApi = normalizeApiBase(window.MARCOTUBE_API_URL || "");
+  const savedApi = normalizeApiBase(localStorage.getItem(STORAGE_API_KEY) || "");
+  const isRemoteFrontend = isGitHubPagesOrStaticHost() || Boolean(queryApi || configuredApi);
+
+  let initialApiBase = "";
+  if (queryApi) {
+    initialApiBase = queryApi;
+    localStorage.setItem(STORAGE_API_KEY, queryApi);
+  } else if (configuredApi) {
+    initialApiBase = configuredApi;
+  } else if (isRemoteFrontend) {
+    initialApiBase = savedApi;
+  } else {
+    initialApiBase = "";
+  }
+
+  const savedAutoPref = localStorage.getItem(STORAGE_AUTOSAVE_KEY);
+  const defaultAutoSave = savedAutoPref !== null ? savedAutoPref === "1" : isRemoteFrontend;
+
   const state = {
+    clientId: getOrCreateClientId(),
+    apiBase: initialApiBase,
+    backendConnected: false,
+    cloudMode: false,
+    canOpenFolder: !isRemoteFrontend,
     currentVideo: null,
     activeTab: "video",
     jobs: new Map(),
     streams: new Map(),
+    pollTimers: new Map(),
     triggeredBrowserSave: new Set(),
-    autoSaveBrowser: localStorage.getItem("mt_auto_save") === "1",
+    autoSaveBrowser: defaultAutoSave,
     downloadDir: "",
   };
 
   const el = {
     siteHeader: document.getElementById("siteHeader"),
+    serverToggleBtn: document.getElementById("serverToggleBtn"),
+    serverStatusDot: document.getElementById("serverStatusDot"),
+    serverBtnLabel: document.getElementById("serverBtnLabel"),
+    serverPanel: document.getElementById("serverPanel"),
+    serverPanelDesc: document.getElementById("serverPanelDesc"),
+    serverBadge: document.getElementById("serverBadge"),
+    serverForm: document.getElementById("serverForm"),
+    serverUrlInput: document.getElementById("serverUrlInput"),
+    serverConnectBtn: document.getElementById("serverConnectBtn"),
+    serverShareBtn: document.getElementById("serverShareBtn"),
+    serverError: document.getElementById("serverError"),
     inspectForm: document.getElementById("inspectForm"),
     urlInput: document.getElementById("urlInput"),
     clearBtn: document.getElementById("clearBtn"),
@@ -46,6 +118,27 @@
 
   let toastTimer = null;
 
+  function apiUrl(path) {
+    return `${state.apiBase}${path}`;
+  }
+
+  function apiHeaders(extra = {}) {
+    return {
+      "X-Marco-Client": state.clientId,
+      ...extra,
+    };
+  }
+
+  function fileUrl(jobId) {
+    const q = `client_id=${encodeURIComponent(state.clientId)}`;
+    return apiUrl(`/api/downloads/${encodeURIComponent(jobId)}/file?${q}`);
+  }
+
+  function eventsUrl(jobId) {
+    const q = `client_id=${encodeURIComponent(state.clientId)}`;
+    return apiUrl(`/api/downloads/${encodeURIComponent(jobId)}/events?${q}`);
+  }
+
   function showToast(message) {
     el.toast.textContent = message;
     el.toast.hidden = false;
@@ -63,6 +156,39 @@
   function hideError() {
     el.errorBox.hidden = true;
     el.errorText.textContent = "";
+  }
+
+  function setServerPanelOpen(open) {
+    el.serverPanel.hidden = !open;
+    el.serverToggleBtn.setAttribute("aria-expanded", String(open));
+  }
+
+  function showServerError(message) {
+    el.serverError.textContent = message;
+    el.serverError.hidden = !message;
+  }
+
+  function updateServerUI() {
+    const showServerControl = isRemoteFrontend;
+    el.serverToggleBtn.hidden = !showServerControl;
+    el.openFolderTopBtn.hidden = !state.canOpenFolder;
+
+    el.serverStatusDot.classList.toggle("is-online", state.backendConnected);
+    el.serverBadge.classList.toggle("is-online", state.backendConnected);
+
+    if (state.backendConnected) {
+      el.serverBadge.textContent = state.apiBase ? `Terhubung · ${state.apiBase.replace(/^https?:\/\//i, "")}` : "Terhubung";
+      el.serverBtnLabel.textContent = "Server";
+      el.serverShareBtn.hidden = !state.apiBase;
+    } else {
+      el.serverBadge.textContent = "Belum terhubung";
+      el.serverBtnLabel.textContent = "Server";
+      el.serverShareBtn.hidden = true;
+    }
+
+    if (state.apiBase && !el.serverUrlInput.value) {
+      el.serverUrlInput.value = state.apiBase;
+    }
   }
 
   function setInspecting(busy) {
@@ -128,7 +254,6 @@
     el.videoStats.textContent = parts.join(" · ");
     el.videoOriginalLink.href = video.url || "#";
 
-    // Populate quick quality selector
     el.quickSelect.innerHTML = "";
     const allOptions = getAllFormats(video);
     for (const fmt of allOptions) {
@@ -178,7 +303,6 @@
     for (const fmt of list) {
       const tr = document.createElement("tr");
 
-      // Kualitas
       const tdQuality = document.createElement("td");
       const mainText = document.createElement("span");
       mainText.className = "quality-main";
@@ -201,17 +325,14 @@
         tdQuality.appendChild(subText);
       }
 
-      // Format
       const tdExt = document.createElement("td");
       tdExt.className = "cell-muted";
       tdExt.textContent = (fmt.ext || "mp4").toUpperCase();
 
-      // Ukuran
       const tdSize = document.createElement("td");
       tdSize.className = "cell-muted";
       tdSize.textContent = fmt.size_text || "Estimasi";
 
-      // Aksi
       const tdAction = document.createElement("td");
       tdAction.className = "col-action";
       const btn = document.createElement("button");
@@ -234,13 +355,20 @@
       return;
     }
 
+    if (isRemoteFrontend && !state.backendConnected) {
+      setServerPanelOpen(true);
+      showError("Sambungkan URL server backend Marco Tube terlebih dahulu.");
+      el.serverUrlInput.focus();
+      return;
+    }
+
     hideError();
     setInspecting(true);
 
     try {
-      const res = await fetch("/api/inspect", {
+      const res = await fetch(apiUrl("/api/inspect"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: apiHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ url: trimmed }),
       });
       const data = await res.json();
@@ -249,7 +377,12 @@
       }
       renderVideoResult(data);
     } catch (err) {
-      showError(err.message || "Terjadi kesalahan saat memeriksa tautan.");
+      if (err instanceof TypeError) {
+        showError("Tidak dapat menjangkau server backend Marco Tube. Periksa koneksi atau URL server.");
+        if (isRemoteFrontend) setServerPanelOpen(true);
+      } else {
+        showError(err.message || "Terjadi kesalahan saat memeriksa tautan.");
+      }
     } finally {
       setInspecting(false);
     }
@@ -260,9 +393,9 @@
     if (!video || !fmt) return;
 
     try {
-      const res = await fetch("/api/downloads", {
+      const res = await fetch(apiUrl("/api/downloads"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: apiHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           url: video.url,
           title: video.title,
@@ -292,34 +425,71 @@
     if (state.triggeredBrowserSave.has(jobId)) return;
     state.triggeredBrowserSave.add(jobId);
     const a = document.createElement("a");
-    a.href = `/api/downloads/${encodeURIComponent(jobId)}/file`;
+    a.href = fileUrl(jobId);
     a.download = "";
+    a.rel = "noopener";
     document.body.appendChild(a);
     a.click();
     a.remove();
   }
 
-  function subscribeJob(jobId) {
-    if (state.streams.has(jobId)) return;
+  function stopTrackingJob(jobId) {
+    const es = state.streams.get(jobId);
+    if (es) {
+      es.close();
+      state.streams.delete(jobId);
+    }
+    const timer = state.pollTimers.get(jobId);
+    if (timer) {
+      clearTimeout(timer);
+      state.pollTimers.delete(jobId);
+    }
+  }
 
-    const es = new EventSource(`/api/downloads/${encodeURIComponent(jobId)}/events`);
+  function handleJobUpdate(job) {
+    upsertJob(job);
+    if (job.status === "completed") {
+      stopTrackingJob(job.job_id);
+      showToast(`Download selesai: ${job.filename || job.title}`);
+      if (state.autoSaveBrowser) {
+        triggerBrowserSave(job.job_id);
+      }
+    } else if (job.status === "failed" || job.status === "cancelled") {
+      stopTrackingJob(job.job_id);
+    }
+  }
+
+  function schedulePoll(jobId) {
+    if (state.pollTimers.has(jobId)) return;
+    const timer = setTimeout(async () => {
+      state.pollTimers.delete(jobId);
+      try {
+        const res = await fetch(apiUrl(`/api/downloads/${encodeURIComponent(jobId)}`), {
+          headers: apiHeaders(),
+        });
+        if (!res.ok) return;
+        const job = await res.json();
+        handleJobUpdate(job);
+        if (job.status === "queued" || job.status === "downloading" || job.status === "processing") {
+          schedulePoll(jobId);
+        }
+      } catch (_) {
+        schedulePoll(jobId);
+      }
+    }, 1500);
+    state.pollTimers.set(jobId, timer);
+  }
+
+  function subscribeJob(jobId) {
+    if (state.streams.has(jobId) || state.pollTimers.has(jobId)) return;
+
+    const es = new EventSource(eventsUrl(jobId));
     state.streams.set(jobId, es);
 
     es.onmessage = (event) => {
       try {
         const job = JSON.parse(event.data);
-        upsertJob(job);
-        if (job.status === "completed") {
-          es.close();
-          state.streams.delete(jobId);
-          showToast(`Download selesai: ${job.filename || job.title}`);
-          if (state.autoSaveBrowser) {
-            triggerBrowserSave(job.job_id);
-          }
-        } else if (job.status === "failed" || job.status === "cancelled") {
-          es.close();
-          state.streams.delete(jobId);
-        }
+        handleJobUpdate(job);
       } catch (_) {
         // ignore malformed heartbeat
       }
@@ -328,22 +498,8 @@
     es.onerror = () => {
       es.close();
       state.streams.delete(jobId);
-      setTimeout(() => pollJobOnce(jobId), 1500);
+      schedulePoll(jobId);
     };
-  }
-
-  async function pollJobOnce(jobId) {
-    try {
-      const res = await fetch(`/api/downloads/${encodeURIComponent(jobId)}`);
-      if (!res.ok) return;
-      const job = await res.json();
-      upsertJob(job);
-      if (job.status === "queued" || job.status === "downloading" || job.status === "processing") {
-        subscribeJob(jobId);
-      }
-    } catch (_) {
-      // ignore transient network errors
-    }
   }
 
   function upsertJob(job) {
@@ -353,17 +509,22 @@
 
   async function cancelOrDeleteJob(job, deleteFile) {
     try {
-      const url = `/api/downloads/${encodeURIComponent(job.job_id)}?delete_file=${deleteFile ? "true" : "false"}`;
-      const res = await fetch(url, { method: "DELETE" });
+      const url = apiUrl(`/api/downloads/${encodeURIComponent(job.job_id)}?delete_file=${deleteFile ? "true" : "false"}`);
+      const res = await fetch(url, {
+        method: "DELETE",
+        headers: apiHeaders(),
+      });
       if (!res.ok) return;
 
       const isActive = job.status === "queued" || job.status === "downloading" || job.status === "processing";
       if (isActive) {
+        stopTrackingJob(job.job_id);
         job.status = "cancelled";
         job.phase = "Dibatalkan";
         upsertJob(job);
         showToast("Download dibatalkan.");
       } else {
+        stopTrackingJob(job.job_id);
         state.jobs.delete(job.job_id);
         renderHistory();
         showToast(deleteFile ? "Riwayat dan file dihapus." : "Dihapus dari riwayat.");
@@ -375,9 +536,9 @@
 
   async function openFolder(jobId = null) {
     try {
-      const res = await fetch("/api/open-folder", {
+      const res = await fetch(apiUrl("/api/open-folder"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: apiHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ job_id: jobId }),
       });
       if (!res.ok) {
@@ -469,15 +630,20 @@
       } else if (job.status === "completed" && job.file_exists) {
         const saveLink = document.createElement("a");
         saveLink.className = "btn btn--primary";
-        saveLink.href = `/api/downloads/${encodeURIComponent(job.job_id)}/file`;
+        saveLink.href = fileUrl(job.job_id);
         saveLink.download = job.filename || "";
+        saveLink.rel = "noopener";
         saveLink.textContent = "Simpan file";
+        actions.appendChild(saveLink);
 
-        const folderBtn = document.createElement("button");
-        folderBtn.type = "button";
-        folderBtn.className = "btn btn--secondary";
-        folderBtn.textContent = "Buka folder";
-        folderBtn.addEventListener("click", () => openFolder(job.job_id));
+        if (state.canOpenFolder) {
+          const folderBtn = document.createElement("button");
+          folderBtn.type = "button";
+          folderBtn.className = "btn btn--secondary";
+          folderBtn.textContent = "Buka folder";
+          folderBtn.addEventListener("click", () => openFolder(job.job_id));
+          actions.appendChild(folderBtn);
+        }
 
         const removeBtn = document.createElement("button");
         removeBtn.type = "button";
@@ -485,8 +651,7 @@
         removeBtn.textContent = "Hapus";
         removeBtn.title = "Hapus dari daftar riwayat";
         removeBtn.addEventListener("click", () => cancelOrDeleteJob(job, false));
-
-        actions.append(saveLink, folderBtn, removeBtn);
+        actions.appendChild(removeBtn);
       } else {
         const removeBtn = document.createElement("button");
         removeBtn.type = "button";
@@ -501,39 +666,171 @@
     }
   }
 
+  async function probeBackend(candidateBase) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    try {
+      const res = await fetch(`${candidateBase}/api/health`, {
+        headers: apiHeaders(),
+        signal: controller.signal,
+      });
+      if (!res.ok) return null;
+      const health = await res.json();
+      if (!health || health.status !== "ok") return null;
+      return health;
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function loadDownloadsFromBackend() {
+    for (const jid of Array.from(state.streams.keys())) stopTrackingJob(jid);
+    for (const jid of Array.from(state.pollTimers.keys())) stopTrackingJob(jid);
+    state.jobs.clear();
+
+    const dlRes = await fetch(apiUrl("/api/downloads"), { headers: apiHeaders() });
+    if (!dlRes.ok) return;
+    const data = await dlRes.json();
+    for (const item of data.items || []) {
+      state.jobs.set(item.job_id, item);
+      if (item.status === "queued" || item.status === "downloading" || item.status === "processing") {
+        subscribeJob(item.job_id);
+      }
+    }
+    renderHistory();
+  }
+
+  async function applyConnectedBackend(base, health, options = {}) {
+    state.apiBase = base;
+    state.backendConnected = true;
+    state.cloudMode = Boolean(health.cloud_mode);
+
+    let backendIsLocal = false;
+    if (!base) {
+      backendIsLocal = isLocalOriginHost(window.location.hostname);
+    } else {
+      try {
+        backendIsLocal = isLocalOriginHost(new URL(base).hostname);
+      } catch (_) {
+        backendIsLocal = false;
+      }
+    }
+    state.canOpenFolder = Boolean(health.can_open_folder) && backendIsLocal;
+
+    if (savedAutoPref === null && (state.cloudMode || !backendIsLocal)) {
+      state.autoSaveBrowser = true;
+      el.autoSaveToggle.checked = true;
+    }
+
+    state.downloadDir = health.download_dir || "";
+    if (state.downloadDir && state.canOpenFolder) {
+      el.downloadDirCaption.textContent = `Tersimpan otomatis di ${state.downloadDir}`;
+    } else {
+      el.downloadDirCaption.textContent = "File otomatis siap disimpan ke folder download browser Anda.";
+    }
+
+    if (options.persist && base) {
+      localStorage.setItem(STORAGE_API_KEY, base);
+    }
+
+    showServerError("");
+    updateServerUI();
+    await loadDownloadsFromBackend();
+  }
+
   async function loadInitialState() {
     el.autoSaveToggle.checked = state.autoSaveBrowser;
+    updateServerUI();
 
-    try {
-      const [healthRes, dlRes] = await Promise.all([
-        fetch("/api/health"),
-        fetch("/api/downloads"),
-      ]);
+    const candidates = [];
+    if (state.apiBase || !isRemoteFrontend) {
+      candidates.push(state.apiBase);
+    }
+    if (isRemoteFrontend && !candidates.includes("http://127.0.0.1:8765")) {
+      candidates.push("http://127.0.0.1:8765");
+    }
 
-      if (healthRes.ok) {
-        const health = await healthRes.json();
-        state.downloadDir = health.download_dir || "";
-        if (state.downloadDir) {
-          el.downloadDirCaption.textContent = `Tersimpan otomatis di ${state.downloadDir}`;
-        }
+    for (const candidate of candidates) {
+      const health = await probeBackend(candidate);
+      if (health) {
+        await applyConnectedBackend(candidate, health, { persist: Boolean(queryApi) });
+        setServerPanelOpen(false);
+        return;
       }
+    }
 
-      if (dlRes.ok) {
-        const data = await dlRes.json();
-        for (const item of data.items || []) {
-          state.jobs.set(item.job_id, item);
-          if (item.status === "queued" || item.status === "downloading" || item.status === "processing") {
-            subscribeJob(item.job_id);
-          }
-        }
-        renderHistory();
-      }
-    } catch (_) {
-      // ignore initial offline error
+    state.backendConnected = false;
+    state.canOpenFolder = false;
+    updateServerUI();
+    if (isRemoteFrontend) {
+      setServerPanelOpen(true);
+      el.downloadDirCaption.textContent = "Sambungkan URL server backend di atas untuk mulai download.";
     }
   }
 
   // Event bindings
+  el.serverToggleBtn.addEventListener("click", () => {
+    const nextOpen = el.serverPanel.hidden;
+    setServerPanelOpen(nextOpen);
+    if (nextOpen) {
+      el.serverUrlInput.value = state.apiBase || "";
+      el.serverUrlInput.focus();
+    }
+  });
+
+  el.serverForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const raw = el.serverUrlInput.value.trim();
+    const candidate = normalizeApiBase(raw);
+    if (!candidate) {
+      showServerError("Masukkan URL server backend Marco Tube terlebih dahulu.");
+      el.serverUrlInput.focus();
+      return;
+    }
+
+    if (
+      window.location.protocol === "https:" &&
+      candidate.startsWith("http://") &&
+      !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(candidate)
+    ) {
+      showServerError("Halaman HTTPS hanya bisa terhubung ke backend HTTPS (atau http://127.0.0.1 lokal).");
+      return;
+    }
+
+    el.serverConnectBtn.disabled = true;
+    el.serverConnectBtn.textContent = "Menghubungkan...";
+    showServerError("");
+
+    try {
+      const health = await probeBackend(candidate);
+      if (!health) {
+        throw new Error("Server tidak merespons /api/health. Pastikan backend aktif dan mendukung HTTPS/CORS.");
+      }
+      await applyConnectedBackend(candidate, health, { persist: true });
+      setServerPanelOpen(false);
+      hideError();
+      showToast("Terhubung ke server Marco Tube.");
+    } catch (err) {
+      showServerError(err.message || "Gagal terhubung ke server backend.");
+    } finally {
+      el.serverConnectBtn.disabled = false;
+      el.serverConnectBtn.textContent = "Sambungkan";
+    }
+  });
+
+  el.serverShareBtn.addEventListener("click", async () => {
+    if (!state.apiBase) return;
+    const shareUrl = `${window.location.origin}${window.location.pathname}?api=${encodeURIComponent(state.apiBase)}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast("Tautan siap pakai disalin ke clipboard.");
+    } catch (_) {
+      showToast(shareUrl);
+    }
+  });
+
   el.inspectForm.addEventListener("submit", (e) => {
     e.preventDefault();
     inspectUrl(el.urlInput.value);
@@ -597,7 +894,7 @@
 
   el.autoSaveToggle.addEventListener("change", () => {
     state.autoSaveBrowser = el.autoSaveToggle.checked;
-    localStorage.setItem("mt_auto_save", state.autoSaveBrowser ? "1" : "0");
+    localStorage.setItem(STORAGE_AUTOSAVE_KEY, state.autoSaveBrowser ? "1" : "0");
   });
 
   el.openFolderTopBtn.addEventListener("click", () => openFolder(null));

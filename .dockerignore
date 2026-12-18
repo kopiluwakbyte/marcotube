@@ -1,0 +1,11 @@
+.git
+.github
+.venv
+.taste-skill
+__pycache__
+*.pyc
+downloads
+docs
+shots
+history.json
+*.zip

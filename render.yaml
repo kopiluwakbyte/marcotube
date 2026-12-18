@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: marcotube-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: MARCOTUBE_CLOUD
+        value: "1"
+      - key: MARCOTUBE_ALLOWED_ORIGINS
+        value: "*"
+      - key: MARCOTUBE_TTL_MINUTES
+        value: "60"
