@@ -13,6 +13,7 @@ ALLOWED_FILES = [
     "manifest.json",
     "rules.json",
     "background.js",
+    "mp4-muxer.js",
     "offscreen.html",
     "offscreen.js",
     "content.js",

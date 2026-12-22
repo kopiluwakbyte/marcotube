@@ -1,4 +1,4 @@
-const MAX_BLOB_BYTES = 500 * 1024 * 1024; // 500 MB safety cap for in-memory Blob assembly
+const MAX_BLOB_BYTES = 450 * 1024 * 1024; // 450 MB safety cap for in-memory Blob / MP4 muxing
 
 let cachedVisitorData = { value: "", expiresAt: 0 };
 let dnrReady = false;
@@ -329,15 +329,16 @@ function normalizeStreamFormat(f, isProgressive) {
 }
 
 function pickBestDirectStreams(rawList) {
-  const progressive = [];
+  const nativeProgressive = [];
   const audioByKey = new Map();
   const videoByHeight = new Map();
+  const mp4VideoByHeight = new Map();
 
   for (const s of rawList) {
     if (!s || !s.url) continue;
     if (s.kind === "progressive") {
-      if (!progressive.some((p) => p.itag === s.itag)) {
-        progressive.push(s);
+      if (!nativeProgressive.some((p) => p.itag === s.itag)) {
+        nativeProgressive.push(s);
       }
       continue;
     }
@@ -359,8 +360,8 @@ function pickBestDirectStreams(rawList) {
     if (s.kind === "video-only") {
       const h = s.height || 0;
       if (h < 240) continue;
-      const existing = videoByHeight.get(h);
-      const score = (x) => {
+
+      const scoreAny = (x) => {
         const isMp4 = x.ext === "mp4" ? 1 : 0;
         const codecRank =
           h <= 1080
@@ -376,18 +377,80 @@ function pickBestDirectStreams(rawList) {
             : 1;
         return isMp4 * 1000 + codecRank * 100 + (x.fps || 30);
       };
-      if (!existing || score(s) > score(existing)) {
+      const existingAny = videoByHeight.get(h);
+      if (!existingAny || scoreAny(s) > scoreAny(existingAny)) {
         videoByHeight.set(h, s);
+      }
+
+      // Track best MP4 candidate per height for in-browser MP4 + M4A muxing (H.264 first for <=1080p)
+      if (s.ext === "mp4") {
+        const scoreMp4 = (x) => {
+          const codecRank =
+            h <= 1080
+              ? x.codec === "H.264"
+                ? 3
+                : x.codec === "AV1"
+                ? 2
+                : 1
+              : x.codec === "AV1"
+              ? 3
+              : x.codec === "H.264"
+              ? 2
+              : 1;
+          return codecRank * 100 + (x.fps || 30);
+        };
+        const existingMp4 = mp4VideoByHeight.get(h);
+        if (!existingMp4 || scoreMp4(s) > scoreMp4(existingMp4)) {
+          mp4VideoByHeight.set(h, s);
+        }
       }
     }
   }
 
-  progressive.sort((a, b) => (b.height || 0) - (a.height || 0));
   const audio = Array.from(audioByKey.values()).sort((a, b) => {
     const extOrder = (e) => (e === "m4a" ? 0 : 1);
     if (extOrder(a.ext) !== extOrder(b.ext)) return extOrder(a.ext) - extOrder(b.ext);
     return (b.bitrate || 0) - (a.bitrate || 0);
   });
+
+  const bestM4a = audio.find((a) => a.ext === "m4a") || null;
+
+  // Build full Video + Audio MP4 list: 1080p, 720p, 480p, 360p (and 1440p/2160p if within safe RAM cap)
+  const combinedByHeight = new Map();
+  if (bestM4a) {
+    for (const [h, v] of mp4VideoByHeight.entries()) {
+      if (h < 360) continue;
+      const totalBytes = (v.size_bytes || 0) + (bestM4a.size_bytes || 0);
+      if (totalBytes > MAX_BLOB_BYTES) continue;
+      combinedByHeight.set(h, {
+        id: `mux_${h}_${v.itag}`,
+        itag: v.itag,
+        label: v.label,
+        kind: "progressive",
+        ext: "mp4",
+        height: h,
+        fps: v.fps,
+        codec: v.codec,
+        needsMux: true,
+        url: v.url,
+        size_bytes: totalBytes || null,
+        video_size_bytes: v.size_bytes || null,
+        audio_url: bestM4a.url,
+        audio_size_bytes: bestM4a.size_bytes || null,
+        size_text: formatBytes(totalBytes),
+        note: `${v.codec || "MP4"} + AAC · Video + Audio`,
+        source: "mux",
+      });
+    }
+  }
+
+  // Keep native progressive stream (e.g. 360p itag=18) when available for that height
+  for (const p of nativeProgressive) {
+    const h = p.height || 360;
+    combinedByHeight.set(h, p);
+  }
+
+  const progressive = Array.from(combinedByHeight.values()).sort((a, b) => (b.height || 0) - (a.height || 0));
   const videoOnly = Array.from(videoByHeight.values()).sort((a, b) => (b.height || 0) - (a.height || 0));
 
   return { progressive, audio, videoOnly };
@@ -569,12 +632,12 @@ async function inspectDirectlyZeroServer(rawUrl, tabId) {
   };
 }
 
-async function downloadStreamChunked({ jobId, url, filename, ext, sizeBytes }) {
+async function downloadStreamChunked({ jobId, url, filename, ext, sizeBytes, audioUrl, audioSizeBytes }) {
   const finalFilename = buildFinalFilename(filename, ext);
   const knownBytes = Number(sizeBytes || 0);
+  const isMux = Boolean(audioUrl);
 
-  // For massive files > 500 MB, stream directly via Chrome downloads to avoid high RAM usage
-  if (knownBytes > MAX_BLOB_BYTES) {
+  if (!isMux && knownBytes > MAX_BLOB_BYTES) {
     const downloadId = await chrome.downloads.download({
       url,
       filename: finalFilename,
@@ -584,17 +647,33 @@ async function downloadStreamChunked({ jobId, url, filename, ext, sizeBytes }) {
     return { ok: true, downloadId, jobId };
   }
 
+  if (isMux && knownBytes + Number(audioSizeBytes || 0) > MAX_BLOB_BYTES) {
+    const msg = "Ukuran video terlalu besar untuk digabung di RAM browser (> 450 MB). Pilih 720p atau 1080p.";
+    jobStates.set(jobId, { status: "failed", pct: 0, error: msg });
+    return { ok: false, error: msg, jobId };
+  }
+
   jobStates.set(jobId, { status: "downloading", pct: 1, error: "" });
   await ensureOffscreenDocument();
 
-  const offRes = await chrome.runtime.sendMessage({
-    target: "offscreen",
-    type: "OFFSCREEN_DOWNLOAD",
-    jobId,
-    url,
-    ext,
-    sizeBytes: knownBytes || null,
-  });
+  const offRes = isMux
+    ? await chrome.runtime.sendMessage({
+        target: "offscreen",
+        type: "OFFSCREEN_MUX_DOWNLOAD",
+        jobId,
+        videoUrl: url,
+        videoSizeBytes: knownBytes || null,
+        audioUrl,
+        audioSizeBytes: Number(audioSizeBytes || 0) || null,
+      })
+    : await chrome.runtime.sendMessage({
+        target: "offscreen",
+        type: "OFFSCREEN_DOWNLOAD",
+        jobId,
+        url,
+        ext,
+        sizeBytes: knownBytes || null,
+      });
 
   if (!offRes || !offRes.ok || !offRes.blobUrl) {
     const errMsg = (offRes && offRes.error) || "Gagal download potongan media dari YouTube.";
@@ -654,6 +733,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           filename: msg.filename || "video",
           ext: msg.ext || "mp4",
           sizeBytes: msg.sizeBytes || null,
+          audioUrl: msg.audioUrl || null,
+          audioSizeBytes: msg.audioSizeBytes || null,
         });
         sendResponse(res);
         return;

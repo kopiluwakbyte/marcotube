@@ -2,9 +2,9 @@
 
 Ekstensi Chrome (Manifest V3) 100% langsung di browser tanpa server untuk download video dan audio YouTube:
 
-- **Video + Audio:** MP4 siap putar (langsung bersuara).
+- **Video + Audio (MP4 siap putar):** 360p, 480p, **720p (HD)**, **1080p (Full HD)** (hingga 2K/4K bila di bawah 450 MB) — digabung otomatis langsung di browser tanpa server dan tanpa re-encode.
 - **Audio:** M4A (AAC) dan WebM (Opus) kualitas asli.
-- **Video saja:** MP4 hingga 1080p / 2K / 4K (tanpa audio).
+- **Video saja:** MP4/WebM resolusi asli tanpa audio.
 
 Ekstensi juga menambahkan tombol **Download** Marco Tube langsung di bawah video YouTube (`youtube.com/watch?v=...`).
 

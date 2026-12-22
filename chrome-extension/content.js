@@ -89,9 +89,8 @@
 
     const g = direct.grouped || { progressive: [], audio: [], videoOnly: [] };
     const picks = [
-      ...g.progressive.slice(0, 2),
+      ...g.progressive.slice(0, 5),
       ...g.audio.slice(0, 2),
-      ...g.videoOnly.slice(0, 4),
     ];
 
     if (!picks.length) {
@@ -130,6 +129,7 @@
           if (!polling) return;
           if (st.ok && st.state) {
             if (st.state.status === "downloading") dlBtn.textContent = `${st.state.pct || 0}%`;
+            else if (st.state.status === "muxing") dlBtn.textContent = "Gabung...";
             else if (st.state.status === "saving") dlBtn.textContent = "Simpan...";
           }
           if (polling) setTimeout(poll, 300);
@@ -142,7 +142,9 @@
           url: s.url,
           filename: `${direct.video.title} [${s.label}]`,
           ext: s.ext,
-          sizeBytes: s.size_bytes || null,
+          sizeBytes: s.needsMux ? s.video_size_bytes || null : s.size_bytes || null,
+          audioUrl: s.needsMux ? s.audio_url : null,
+          audioSizeBytes: s.needsMux ? s.audio_size_bytes || null : null,
         });
         polling = false;
         dlBtn.disabled = false;

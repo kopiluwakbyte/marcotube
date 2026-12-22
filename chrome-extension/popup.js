@@ -94,6 +94,8 @@
       if (st.ok && st.state) {
         if (st.state.status === "downloading") {
           btn.textContent = `${st.state.pct || 0}%`;
+        } else if (st.state.status === "muxing") {
+          btn.textContent = "Gabung...";
         } else if (st.state.status === "saving") {
           btn.textContent = "Simpan...";
         }
@@ -108,7 +110,9 @@
       url: s.url,
       filename: `${title} [${s.label}]`,
       ext: s.ext,
-      sizeBytes: s.size_bytes || null,
+      sizeBytes: s.needsMux ? s.video_size_bytes || null : s.size_bytes || null,
+      audioUrl: s.needsMux ? s.audio_url : null,
+      audioSizeBytes: s.needsMux ? s.audio_size_bytes || null : null,
     });
 
     polling = false;
