@@ -233,7 +233,8 @@ async function fetchInnertubeFromYouTubeTab(videoId, visitorData) {
         androidSdkVersion: 30,
         osName: "Android",
         osVersion: "11",
-        hl: "en",
+        hl: "id",
+        gl: "ID",
         visitorData,
       },
     ],
@@ -246,7 +247,8 @@ async function fetchInnertubeFromYouTubeTab(videoId, visitorData) {
         deviceModel: "RealityDevice17,1",
         osName: "visionOS",
         osVersion: "26.5.23O471",
-        hl: "en",
+        hl: "id",
+        gl: "ID",
         visitorData,
       },
     ],
@@ -279,6 +281,75 @@ async function fetchInnertubeFromYouTubeTab(videoId, visitorData) {
   return out;
 }
 
+function decodeXtagsText(xtags) {
+  if (!xtags || typeof xtags !== "string") return "";
+  try {
+    const norm = xtags.replace(/-/g, "+").replace(/_/g, "/");
+    const pad = norm.length % 4 ? "=".repeat(4 - (norm.length % 4)) : "";
+    return atob(norm + pad).toLowerCase();
+  } catch (_) {
+    return String(xtags).toLowerCase();
+  }
+}
+
+function inspectAudioTrackMeta(f) {
+  const at = f && f.audioTrack && typeof f.audioTrack === "object" ? f.audioTrack : null;
+  const xtagsTxt = decodeXtagsText(f && f.xtags);
+  const trackId = String((at && at.id) || "");
+  const displayName = String((at && at.displayName) || "").trim();
+  const displayLower = displayName.toLowerCase();
+  const isDrc =
+    Boolean(f && f.isDrc) ||
+    trackId.toLowerCase().includes("drc") ||
+    xtagsTxt.includes("drc");
+
+  if (!at) {
+    return {
+      hasMultiAudio: false,
+      isOriginal: true,
+      isAutoDub: false,
+      isDefault: true,
+      isDrc,
+      trackId: "",
+      langName: "",
+    };
+  }
+
+  const isAutoDub =
+    Boolean(at.isAutoDubbed) ||
+    /\.10($|\.)/.test(trackId) ||
+    xtagsTxt.includes("dubbed-auto") ||
+    displayLower.includes("auto-dub") ||
+    displayLower.includes("sulih suara otomatis");
+
+  const isOriginal =
+    !isAutoDub &&
+    (xtagsTxt.includes("original") ||
+      /\.4($|\.)/.test(trackId) ||
+      displayLower.includes("original") ||
+      displayLower.includes("asli"));
+
+  return {
+    hasMultiAudio: true,
+    isOriginal,
+    isAutoDub,
+    isDefault: Boolean(at.audioIsDefault),
+    isDrc,
+    trackId,
+    langName: displayName,
+  };
+}
+
+function audioTrackRank(s) {
+  return (
+    (s.isOriginal ? 100000 : 0) +
+    (s.isAutoDub ? 0 : 10000) +
+    (s.isDrc ? 0 : 1000) +
+    (s.isDefault ? 100 : 0) +
+    Math.min(99, Math.round((s.bitrate || 0) / 4))
+  );
+}
+
 function normalizeStreamFormat(f, isProgressive) {
   if (!f || !f.url) return null;
   const mime = String(f.mimeType || "");
@@ -292,17 +363,19 @@ function normalizeStreamFormat(f, isProgressive) {
   const clen = Number(f.contentLength || 0);
   const codec = detectCodecTag(mime);
   const itag = Number(f.itag || 0);
-  const isDrc = Boolean(f.isDrc) || String(f.audioTrack?.id || "").includes("drc");
+  const trackMeta = inspectAudioTrackMeta(f);
 
   let label = "";
   let note = "";
   if (isProgressive) {
     label = height ? resolutionLabel(height, fps) : f.qualityLabel || `MP4 ${itag}`;
-    note = "Video + Audio · Siap putar";
+    note = trackMeta.langName ? `Video + Audio · ${trackMeta.langName}` : "Video + Audio · Siap putar";
   } else if (isAudio) {
     label = `${ext.toUpperCase()} ${kbps ? `${kbps} kbps` : "Audio"}`;
-    const noteParts = [codec || (ext === "m4a" ? "AAC" : "Opus"), "Audio asli"];
-    if (isDrc) noteParts.push("DRC");
+    const noteParts = [codec || (ext === "m4a" ? "AAC" : "Opus")];
+    if (trackMeta.langName) noteParts.push(trackMeta.langName);
+    else noteParts.push("Audio asli");
+    if (trackMeta.isDrc) noteParts.push("DRC");
     note = noteParts.join(" · ");
   } else {
     label = height ? resolutionLabel(height, fps) : f.qualityLabel || `Video ${itag}`;
@@ -310,7 +383,7 @@ function normalizeStreamFormat(f, isProgressive) {
   }
 
   return {
-    id: `yt_${itag}_${isProgressive ? "p" : isAudio ? "a" : "v"}`,
+    id: `yt_${itag}_${isProgressive ? "p" : isAudio ? "a" : "v"}_${trackMeta.trackId || "0"}`,
     itag,
     label,
     kind: isProgressive ? "progressive" : isAudio ? "audio" : "video-only",
@@ -319,7 +392,12 @@ function normalizeStreamFormat(f, isProgressive) {
     fps,
     bitrate: kbps,
     codec,
-    isDrc,
+    isDrc: trackMeta.isDrc,
+    hasMultiAudio: trackMeta.hasMultiAudio,
+    isOriginal: trackMeta.isOriginal,
+    isAutoDub: trackMeta.isAutoDub,
+    isDefault: trackMeta.isDefault,
+    langName: trackMeta.langName,
     note,
     size_bytes: clen || null,
     size_text: formatBytes(clen),
@@ -337,7 +415,7 @@ function pickBestDirectStreams(rawList) {
   for (const s of rawList) {
     if (!s || !s.url) continue;
     if (s.kind === "progressive") {
-      if (!nativeProgressive.some((p) => p.itag === s.itag)) {
+      if (!nativeProgressive.some((p) => p.itag === s.itag && p.langName === s.langName)) {
         nativeProgressive.push(s);
       }
       continue;
@@ -347,11 +425,7 @@ function pickBestDirectStreams(rawList) {
       const bucket = s.bitrate >= 115 ? "high" : s.bitrate >= 65 ? "mid" : "low";
       const key = `${s.ext}_${bucket}`;
       const existing = audioByKey.get(key);
-      if (
-        !existing ||
-        (existing.isDrc && !s.isDrc) ||
-        (existing.isDrc === s.isDrc && (s.bitrate || 0) > (existing.bitrate || 0))
-      ) {
+      if (!existing || audioTrackRank(s) > audioTrackRank(existing)) {
         audioByKey.set(key, s);
       }
       continue;
@@ -382,7 +456,6 @@ function pickBestDirectStreams(rawList) {
         videoByHeight.set(h, s);
       }
 
-      // Track best MP4 candidate per height for in-browser MP4 + M4A muxing (H.264 first for <=1080p)
       if (s.ext === "mp4") {
         const scoreMp4 = (x) => {
           const codecRank =
@@ -407,21 +480,28 @@ function pickBestDirectStreams(rawList) {
     }
   }
 
-  const audio = Array.from(audioByKey.values()).sort((a, b) => {
+  const allAudioCandidates = Array.from(audioByKey.values());
+  const hasAnyOriginal = allAudioCandidates.some((a) => a.hasMultiAudio && a.isOriginal);
+  const filteredAudio = hasAnyOriginal
+    ? allAudioCandidates.filter((a) => a.isOriginal)
+    : allAudioCandidates;
+
+  const audio = filteredAudio.sort((a, b) => {
     const extOrder = (e) => (e === "m4a" ? 0 : 1);
     if (extOrder(a.ext) !== extOrder(b.ext)) return extOrder(a.ext) - extOrder(b.ext);
-    return (b.bitrate || 0) - (a.bitrate || 0);
+    return audioTrackRank(b) - audioTrackRank(a);
   });
 
   const bestM4a = audio.find((a) => a.ext === "m4a") || null;
 
-  // Build full Video + Audio MP4 list: 1080p, 720p, 480p, 360p (and 1440p/2160p if within safe RAM cap)
+  // Build full Video + Audio MP4 list always paired with the ORIGINAL audio track
   const combinedByHeight = new Map();
   if (bestM4a) {
     for (const [h, v] of mp4VideoByHeight.entries()) {
       if (h < 360) continue;
       const totalBytes = (v.size_bytes || 0) + (bestM4a.size_bytes || 0);
       if (totalBytes > MAX_BLOB_BYTES) continue;
+      const langSuffix = bestM4a.langName ? ` · ${bestM4a.langName}` : " · Video + Audio";
       combinedByHeight.set(h, {
         id: `mux_${h}_${v.itag}`,
         itag: v.itag,
@@ -438,16 +518,21 @@ function pickBestDirectStreams(rawList) {
         audio_url: bestM4a.url,
         audio_size_bytes: bestM4a.size_bytes || null,
         size_text: formatBytes(totalBytes),
-        note: `${v.codec || "MP4"} + AAC · Video + Audio`,
+        note: `${v.codec || "MP4"} + AAC${langSuffix}`,
         source: "mux",
       });
     }
   }
 
-  // Keep native progressive stream (e.g. 360p itag=18) when available for that height
+  // Only keep native progressive stream if it is original audio (never override original mux with an auto-dub)
   for (const p of nativeProgressive) {
     const h = p.height || 360;
-    combinedByHeight.set(h, p);
+    if (combinedByHeight.has(h) && bestM4a && bestM4a.hasMultiAudio && !p.isOriginal) {
+      continue;
+    }
+    if (!combinedByHeight.has(h) || p.isOriginal) {
+      combinedByHeight.set(h, p);
+    }
   }
 
   const progressive = Array.from(combinedByHeight.values()).sort((a, b) => (b.height || 0) - (a.height || 0));
@@ -528,7 +613,8 @@ async function inspectDirectlyZeroServer(rawUrl, tabId) {
           androidSdkVersion: 30,
           osName: "Android",
           osVersion: "11",
-          hl: "en",
+          hl: "id",
+          gl: "ID",
         },
         "3",
         visitor
@@ -542,7 +628,8 @@ async function inspectDirectlyZeroServer(rawUrl, tabId) {
           deviceModel: "RealityDevice17,1",
           osName: "visionOS",
           osVersion: "26.5.23O471",
-          hl: "en",
+          hl: "id",
+          gl: "ID",
         },
         "101",
         visitor

@@ -185,7 +185,7 @@ def _pick_best_m4a_audio(formats: list[dict[str, Any]]) -> dict[str, Any] | None
     if not audio_streams:
         return None
 
-    def score(f: dict[str, Any]) -> tuple[int, int, int, int, float]:
+    def score(f: dict[str, Any]) -> tuple[int, int, int, int, int, float]:
         proto = f.get("protocol") or ""
         is_https = 1 if proto in ("https", "http") else 0
         ext = (f.get("ext") or "").lower()
@@ -194,10 +194,14 @@ def _pick_best_m4a_audio(formats: list[dict[str, Any]]) -> dict[str, Any] | None
         is_aac = 1 if acodec.startswith("mp4a") else 0
         fid = str(f.get("format_id") or "")
         not_drc = 1 if "-drc" not in fid else 0
+        # Strongly prefer original audio over YouTube AI auto-dub / translated tracks
+        lang_pref = int(f.get("language_preference") or 0)
+        fnote = str(f.get("format_note") or "").lower()
+        is_dub = 1 if ("dubbed" in fnote or "auto" in fnote and "dub" in fnote) else 0
+        is_original = 1 if (lang_pref >= 10 or "original" in fnote) else (0 if is_dub else 1)
         abr = float(f.get("abr") or f.get("tbr") or 0)
-        # Prefer standard high-quality stereo AAC (~128-256k) over exotic multichannel if close
         stereo_pref = 1 if 90 <= abr <= 260 else 0
-        return (is_https, is_m4a, is_aac, not_drc * 2 + stereo_pref, abr)
+        return (is_original, 1 - is_dub, is_https, is_m4a + is_aac, not_drc * 2 + stereo_pref, abr)
 
     return max(audio_streams, key=score)
 
