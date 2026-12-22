@@ -1,23 +1,33 @@
 (() => {
   "use strict";
 
+  const PLATFORM_LABELS = {
+    youtube: "YouTube",
+    tiktok: "TikTok",
+    instagram: "Instagram",
+  };
+
   const state = {
     browserTab: "progressive", // "progressive" | "audio" | "videoOnly"
     activeTabId: null,
     activeTabUrl: "",
+    activeTabPlatform: "unknown",
     browserData: null,
   };
 
   const el = {
+    platformBadge: document.getElementById("platformBadge"),
     inspectForm: document.getElementById("inspectForm"),
     urlInput: document.getElementById("urlInput"),
     inspectBtn: document.getElementById("inspectBtn"),
     errorBox: document.getElementById("errorBox"),
     statusBox: document.getElementById("statusBox"),
     videoCard: document.getElementById("videoCard"),
+    videoRow: document.querySelector(".video-row"),
     videoThumb: document.getElementById("videoThumb"),
     videoTitle: document.getElementById("videoTitle"),
     videoSub: document.getElementById("videoSub"),
+    browserKindTabs: document.getElementById("browserKindTabs"),
     bTabProgBtn: document.getElementById("bTabProgBtn"),
     bTabAudioBtn: document.getElementById("bTabAudioBtn"),
     bTabVideoBtn: document.getElementById("bTabVideoBtn"),
@@ -60,8 +70,28 @@
     if (msg) el.errorBox.hidden = true;
   }
 
-  function isYouTubeVideoUrl(url) {
-    return /^https?:\/\/((www|m|music)\.)?(youtube\.com\/(watch|shorts|live)|youtu\.be\/)/i.test(url || "");
+  function detectPlatform(url) {
+    const raw = String(url || "").trim();
+    if (!raw) return "unknown";
+    if (/^[A-Za-z0-9_-]{11}$/.test(raw)) return "youtube";
+    try {
+      const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+      const h = u.hostname.toLowerCase();
+      if (/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(h)) return "youtube";
+      if (/(^|\.)tiktok\.com$/.test(h)) return "tiktok";
+      if (/(^|\.)instagram\.com$/.test(h)) return "instagram";
+    } catch (_) {
+      // ignore
+    }
+    return "unknown";
+  }
+
+  function isAutoInspectableTab(url) {
+    const p = detectPlatform(url);
+    if (p === "youtube") {
+      return /^https?:\/\/((www|m|music)\.)?(youtube\.com\/(watch|shorts|live)|youtu\.be\/)/i.test(url || "");
+    }
+    return p === "tiktok" || p === "instagram";
   }
 
   function formatDuration(sec) {
@@ -74,13 +104,19 @@
     return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
   }
 
+  function setPlatformBadge(platform) {
+    const label = PLATFORM_LABELS[platform] || "";
+    el.platformBadge.textContent = label;
+    el.platformBadge.hidden = !label;
+  }
+
   function updateSubtabs() {
     el.bTabProgBtn.classList.toggle("is-active", state.browserTab === "progressive");
     el.bTabAudioBtn.classList.toggle("is-active", state.browserTab === "audio");
     el.bTabVideoBtn.classList.toggle("is-active", state.browserTab === "videoOnly");
   }
 
-  async function startChunkedDownload(btn, title, s) {
+  async function startDownload(btn, video, s) {
     const jobId = `pop_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     btn.disabled = true;
     btn.textContent = "0%";
@@ -104,15 +140,19 @@
     };
     setTimeout(poll, 280);
 
+    const stem = video.filenameStem || video.title || "video";
     const res = await sendMsg({
       type: "DOWNLOAD_URL",
       jobId,
       url: s.url,
-      filename: `${title} [${s.label}]`,
+      fallbackUrls: s.fallbackUrls || [],
+      filename: `${stem} [${s.label}]`,
       ext: s.ext,
       sizeBytes: s.needsMux ? s.video_size_bytes || null : s.size_bytes || null,
       audioUrl: s.needsMux ? s.audio_url : null,
       audioSizeBytes: s.needsMux ? s.audio_size_bytes || null : null,
+      useRange: s.useRange,
+      credentialsMode: s.credentialsMode,
     });
 
     polling = false;
@@ -138,26 +178,43 @@
       return;
     }
 
+    setPlatformBadge(data.platform || detectPlatform(data.video.url));
     el.videoCard.hidden = false;
-    el.videoThumb.src = data.video.thumbnail || "";
-    el.videoTitle.textContent = data.video.title || "Video YouTube";
+    const hasThumb = Boolean(data.video.thumbnail);
+    el.videoThumb.hidden = !hasThumb;
+    el.videoRow.classList.toggle("is-no-thumb", !hasThumb);
+    el.videoThumb.src = hasThumb ? data.video.thumbnail : "";
+    el.videoThumb.onerror = () => {
+      el.videoThumb.hidden = true;
+      el.videoRow.classList.add("is-no-thumb");
+    };
+    el.videoTitle.textContent = data.video.title || "Video";
     el.videoSub.textContent = [data.video.uploader, formatDuration(data.video.duration)].filter(Boolean).join(" · ");
 
     const grouped = data.grouped || { progressive: [], audio: [], videoOnly: [] };
-    const list = grouped[state.browserTab] || [];
+    const showVideoOnlyTab = grouped.videoOnly.length > 0;
+    el.bTabVideoBtn.hidden = !showVideoOnlyTab;
+    el.browserKindTabs.className = showVideoOnlyTab ? "subtabs subtabs--3" : "subtabs subtabs--2";
+
+    if (!showVideoOnlyTab && state.browserTab === "videoOnly") {
+      state.browserTab = grouped.progressive.length ? "progressive" : "audio";
+      updateSubtabs();
+    }
 
     el.bTabProgBtn.textContent = `Video + Audio (${grouped.progressive.length})`;
     el.bTabAudioBtn.textContent = `Audio (${grouped.audio.length})`;
     el.bTabVideoBtn.textContent = `Video saja (${grouped.videoOnly.length})`;
+
+    const list = grouped[state.browserTab] || [];
 
     if (!list.length) {
       const empty = document.createElement("p");
       empty.className = "hint-text";
       empty.style.padding = "10px 0";
       empty.textContent =
-        state.browserTab === "progressive"
-          ? "YouTube tidak menyediakan MP4 gabungan pada video ini. Pilih tab Audio atau Video saja."
-          : "Tidak ada stream langsung pada kategori ini.";
+        state.browserTab === "audio"
+          ? "Tidak ada trek audio terpisah pada video ini."
+          : "Tidak ada stream tersedia pada kategori ini.";
       el.formatList.appendChild(empty);
       return;
     }
@@ -180,7 +237,7 @@
       btn.type = "button";
       btn.className = "pill-btn pill-btn--primary pill-btn--sm";
       btn.textContent = "Download";
-      btn.addEventListener("click", () => startChunkedDownload(btn, data.video.title, s));
+      btn.addEventListener("click", () => startDownload(btn, data.video, s));
 
       row.append(info, btn);
       el.formatList.appendChild(row);
@@ -193,14 +250,25 @@
     if (!url) {
       state.browserData = null;
       renderFormats();
-      showStatus("Buka video YouTube atau tempel tautan YouTube di atas lalu klik Periksa.");
+      showStatus("Buka video YouTube, TikTok, atau Instagram Reels di Chrome, atau tempel tautan YouTube di atas.");
       return;
     }
 
-    showStatus("Memeriksa stream video...");
+    const platform = detectPlatform(url);
+    if ((platform === "tiktok" || platform === "instagram") && state.activeTabPlatform !== platform) {
+      state.browserData = null;
+      renderFormats();
+      showError(
+        `Buka video ${PLATFORM_LABELS[platform]} tersebut langsung di tab Chrome terlebih dahulu, lalu klik ikon Marco Tube.`
+      );
+      return;
+    }
+
+    setPlatformBadge(platform);
+    showStatus(`Memeriksa video ${PLATFORM_LABELS[platform] || ""}...`.trim());
     el.inspectBtn.disabled = true;
 
-    const useTabId = url === state.activeTabUrl ? state.activeTabId : undefined;
+    const useTabId = platform === state.activeTabPlatform ? state.activeTabId : undefined;
     const res = await sendMsg({
       type: "INSPECT_BROWSER_DIRECT",
       url,
@@ -213,7 +281,7 @@
     if (!res.ok) {
       state.browserData = null;
       renderFormats();
-      showError(res.error || "Gagal membaca video YouTube.");
+      showError(res.error || "Gagal membaca video.");
       return;
     }
 
@@ -233,13 +301,14 @@
     if (tab) {
       state.activeTabId = tab.id;
       state.activeTabUrl = tab.url || "";
-      if (isYouTubeVideoUrl(state.activeTabUrl)) {
+      state.activeTabPlatform = detectPlatform(state.activeTabUrl);
+      if (isAutoInspectableTab(state.activeTabUrl)) {
         el.urlInput.value = state.activeTabUrl;
         inspectUrl(state.activeTabUrl);
         return;
       }
     }
-    showStatus("Buka video YouTube atau tempel tautan YouTube di atas lalu klik Periksa.");
+    showStatus("Buka video YouTube, TikTok, atau Instagram Reels di Chrome, atau tempel tautan YouTube di atas.");
   }
 
   el.inspectForm.addEventListener("submit", (e) => {

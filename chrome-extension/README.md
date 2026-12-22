@@ -1,12 +1,12 @@
-# Marco Tube — Ekstensi Chrome
+# Marco Tube — Ekstensi Chrome (YouTube, TikTok & Instagram)
 
-Ekstensi Chrome (Manifest V3) 100% langsung di browser tanpa server untuk download video dan audio YouTube:
+Ekstensi Chrome (Manifest V3) 100% langsung di browser tanpa server:
 
-- **Video + Audio (MP4 siap putar):** 360p, 480p, **720p (HD)**, **1080p (Full HD)** (hingga 2K/4K bila di bawah 450 MB) — digabung otomatis langsung di browser tanpa server dan tanpa re-encode.
-- **Audio:** M4A (AAC) dan WebM (Opus) kualitas asli.
-- **Video saja:** MP4/WebM resolusi asli tanpa audio.
+- **YouTube:** Video + Audio (`360p`–`1080p`/4K digabung otomatis dengan trek audio asli, bebas auto-dub Inggris), Audio (`M4A`/`WebM`), Video saja, plus tombol **Download** langsung di halaman YouTube.
+- **TikTok:** Video **tanpa watermark** (prioritas H.264) + **Audio** asli, langsung dari halaman video maupun saat scroll feed (FYP) lewat ikon Marco Tube.
+- **Instagram:** **Reels & Post Video** MP4 dengan audio (mendukung progressive MP4 maupun penggabungan DASH HD otomatis) + Audio M4A, langsung lewat ikon Marco Tube (tanpa mengganggu tampilan feed Instagram).
 
-Ekstensi juga menambahkan tombol **Download** Marco Tube langsung di bawah video YouTube (`youtube.com/watch?v=...`).
+Format nama file TikTok & Instagram: `@username - caption singkat [kualitas].ext`.
 
 ## Cara Pasang di Chrome / Edge / Brave
 
@@ -14,4 +14,4 @@ Ekstensi juga menambahkan tombol **Download** Marco Tube langsung di bawah video
 2. Buka `chrome://extensions` di browser Anda.
 3. Aktifkan **Developer mode** di pojok kanan atas.
 4. Klik **Load unpacked** → pilih folder hasil ekstrak (yang berisi `manifest.json`).
-5. Buka video YouTube apa saja lalu klik tombol **Download** di bawah video atau ikon **Marco Tube** di toolbar Chrome.
+5. Buka video YouTube, TikTok, atau Instagram Reels lalu klik ikon **Marco Tube** di toolbar Chrome.

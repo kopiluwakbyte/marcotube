@@ -16,6 +16,7 @@ ALLOWED_FILES = [
     "mp4-muxer.js",
     "offscreen.html",
     "offscreen.js",
+    "social-observer.js",
     "content.js",
     "content.css",
     "popup.html",

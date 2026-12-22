@@ -90,6 +90,16 @@ button {
   letter-spacing: -0.025em;
 }
 
+.platform-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
 .ext-main {
   display: flex;
   flex-direction: column;
@@ -188,6 +198,10 @@ button {
   align-items: center;
 }
 
+.video-row.is-no-thumb {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .video-thumb {
   width: 92px;
   aspect-ratio: 16 / 9;
@@ -223,6 +237,15 @@ button {
 .subtabs--3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.subtabs--2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   width: 100%;
   padding: 3px;
   border-radius: 999px;

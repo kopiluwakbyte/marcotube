@@ -57,6 +57,6 @@ Pilih salah satu cara:
 
 ## Ekstensi Chrome (`chrome-extension/`)
 
-1. Buka `chrome://extensions` di Chrome / Edge / Brave.
-2. Aktifkan **Developer mode** → klik **Load unpacked** → pilih folder `chrome-extension`.
-3. Ekstensi berjalan dengan **Mode Browser langsung (tanpa server)** dan otomatis membuka kualitas penuh **4K 60fps & MP3 320 kbps** saat terhubung ke server Marco Tube (`127.0.0.1:8765` atau backend Render/Tunnel Anda).
+1. Download & ekstrak [marco-tube-chrome-extension.zip](https://github.com/kopiluwakbyte/marcotube/raw/main/docs/marco-tube-chrome-extension.zip).
+2. Buka `chrome://extensions` di Chrome / Edge / Brave → aktifkan **Developer mode** → klik **Load unpacked** → pilih folder hasil ekstrak.
+3. Berjalan **100% langsung di browser tanpa server** untuk **YouTube** (`360p`–`1080p`/4K Video+Audio dengan trek audio asli), **TikTok** (tanpa watermark + audio asli), dan **Instagram** (Reels & Post Video MP4 dengan audio).
