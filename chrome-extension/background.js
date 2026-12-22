@@ -1,35 +1,33 @@
-const DEFAULT_API_BASE = "http://127.0.0.1:8765";
-
 const ITAG_INFO = {
-  18: { label: "360p", kind: "progressive", ext: "mp4", note: "Video + Audio" },
-  22: { label: "720p (HD)", kind: "progressive", ext: "mp4", note: "Video + Audio" },
+  18: { label: "360p", kind: "progressive", ext: "mp4", note: "Video + Audio · Siap putar" },
+  22: { label: "720p (HD)", kind: "progressive", ext: "mp4", note: "Video + Audio · Siap putar" },
   134: { label: "360p", kind: "video-only", ext: "mp4", note: "Video saja (tanpa audio)" },
   135: { label: "480p", kind: "video-only", ext: "mp4", note: "Video saja (tanpa audio)" },
   136: { label: "720p (HD)", kind: "video-only", ext: "mp4", note: "Video saja (tanpa audio)" },
   137: { label: "1080p (Full HD)", kind: "video-only", ext: "mp4", note: "Video saja (tanpa audio)" },
-  139: { label: "M4A 48 kbps", kind: "audio", ext: "m4a", note: "Audio hemat" },
-  140: { label: "M4A 128 kbps", kind: "audio", ext: "m4a", note: "Audio AAC asli" },
-  141: { label: "M4A 256 kbps", kind: "audio", ext: "m4a", note: "Audio AAC tinggi" },
-  243: { label: "360p", kind: "video-only", ext: "webm", note: "Video saja (VP9)" },
-  244: { label: "480p", kind: "video-only", ext: "webm", note: "Video saja (VP9)" },
-  247: { label: "720p (HD)", kind: "video-only", ext: "webm", note: "Video saja (VP9)" },
-  248: { label: "1080p (Full HD)", kind: "video-only", ext: "webm", note: "Video saja (VP9)" },
-  249: { label: "WebM 50 kbps", kind: "audio", ext: "webm", note: "Audio Opus" },
-  250: { label: "WebM 70 kbps", kind: "audio", ext: "webm", note: "Audio Opus" },
-  251: { label: "WebM 160 kbps", kind: "audio", ext: "webm", note: "Audio Opus terbaik" },
-  271: { label: "1440p (2K)", kind: "video-only", ext: "webm", note: "Video saja (VP9)" },
-  298: { label: "720p 60fps", kind: "video-only", ext: "mp4", note: "Video saja (tanpa audio)" },
-  299: { label: "1080p 60fps", kind: "video-only", ext: "mp4", note: "Video saja (tanpa audio)" },
-  302: { label: "720p 60fps", kind: "video-only", ext: "webm", note: "Video saja (VP9)" },
-  303: { label: "1080p 60fps", kind: "video-only", ext: "webm", note: "Video saja (VP9)" },
-  308: { label: "1440p 60fps", kind: "video-only", ext: "webm", note: "Video saja (VP9)" },
-  313: { label: "2160p (4K)", kind: "video-only", ext: "webm", note: "Video saja (VP9)" },
-  315: { label: "2160p 60fps (4K)", kind: "video-only", ext: "webm", note: "Video saja (VP9)" },
-  397: { label: "480p", kind: "video-only", ext: "mp4", note: "Video saja (AV1)" },
-  398: { label: "720p (HD)", kind: "video-only", ext: "mp4", note: "Video saja (AV1)" },
-  399: { label: "1080p (Full HD)", kind: "video-only", ext: "mp4", note: "Video saja (AV1)" },
-  400: { label: "1440p (2K)", kind: "video-only", ext: "mp4", note: "Video saja (AV1)" },
-  401: { label: "2160p (4K)", kind: "video-only", ext: "mp4", note: "Video saja (AV1)" },
+  139: { label: "M4A 48 kbps", kind: "audio", ext: "m4a", note: "AAC · Audio hemat" },
+  140: { label: "M4A 128 kbps", kind: "audio", ext: "m4a", note: "AAC · Audio asli" },
+  141: { label: "M4A 256 kbps", kind: "audio", ext: "m4a", note: "AAC · Audio tinggi" },
+  243: { label: "360p", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
+  244: { label: "480p", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
+  247: { label: "720p (HD)", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
+  248: { label: "1080p (Full HD)", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
+  249: { label: "WebM 50 kbps", kind: "audio", ext: "webm", note: "Opus · Audio asli" },
+  250: { label: "WebM 70 kbps", kind: "audio", ext: "webm", note: "Opus · Audio asli" },
+  251: { label: "WebM 160 kbps", kind: "audio", ext: "webm", note: "Opus · Audio terbaik" },
+  271: { label: "1440p (2K)", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
+  298: { label: "720p 60fps", kind: "video-only", ext: "mp4", note: "H.264 · Video saja (tanpa audio)" },
+  299: { label: "1080p 60fps", kind: "video-only", ext: "mp4", note: "H.264 · Video saja (tanpa audio)" },
+  302: { label: "720p 60fps", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
+  303: { label: "1080p 60fps", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
+  308: { label: "1440p 60fps", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
+  313: { label: "2160p (4K)", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
+  315: { label: "2160p 60fps (4K)", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
+  397: { label: "480p", kind: "video-only", ext: "mp4", note: "AV1 · Video saja (tanpa audio)" },
+  398: { label: "720p (HD)", kind: "video-only", ext: "mp4", note: "AV1 · Video saja (tanpa audio)" },
+  399: { label: "1080p (Full HD)", kind: "video-only", ext: "mp4", note: "AV1 · Video saja (tanpa audio)" },
+  400: { label: "1440p (2K)", kind: "video-only", ext: "mp4", note: "AV1 · Video saja (tanpa audio)" },
+  401: { label: "2160p (4K)", kind: "video-only", ext: "mp4", note: "AV1 · Video saja (tanpa audio)" },
 };
 
 const capturedByTab = new Map();
@@ -67,7 +65,7 @@ async function ensureYouTubeOriginRule() {
     });
     dnrReady = true;
   } catch (_) {
-    // static rules.json still covers it
+    // static rules.json covers it
   }
 }
 
@@ -78,28 +76,6 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.runtime.onStartup.addListener(() => {
   ensureYouTubeOriginRule();
 });
-
-function normalizeApiBase(raw) {
-  const val = String(raw || "").trim().replace(/\/+$/, "");
-  if (!val) return DEFAULT_API_BASE;
-  if (/^https?:\/\//i.test(val)) return val;
-  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(val)) return `http://${val}`;
-  return `https://${val}`;
-}
-
-async function getConfig() {
-  const stored = await chrome.storage.local.get(["mt_api_base", "mt_client_id", "mt_server_enabled"]);
-  let clientId = stored.mt_client_id;
-  if (!clientId) {
-    clientId = crypto.randomUUID
-      ? crypto.randomUUID()
-      : `mt-ext-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    await chrome.storage.local.set({ mt_client_id: clientId });
-  }
-  const apiBase = normalizeApiBase(stored.mt_api_base || DEFAULT_API_BASE);
-  const serverEnabled = Boolean(stored.mt_server_enabled);
-  return { apiBase, clientId, serverEnabled };
-}
 
 function sanitizeFilename(name, maxLen = 110) {
   let clean = String(name || "video")
@@ -116,7 +92,7 @@ function sanitizeFilename(name, maxLen = 110) {
 
 function formatBytes(bytes) {
   const n = Number(bytes);
-  if (!n || !Number.isFinite(n) || n <= 0) return "Estimasi";
+  if (!n || !Number.isFinite(n) || n <= 0) return "";
   const units = ["B", "KB", "MB", "GB"];
   let val = n;
   let idx = 0;
@@ -170,7 +146,6 @@ function resolutionLabel(height, fps) {
   return base;
 }
 
-// Observe non-SABR googlevideo.com streams as extra fallback
 chrome.webRequest.onBeforeRequest.addListener(
   (details) => {
     if (details.tabId < 0 || !details.url) return;
@@ -199,7 +174,7 @@ chrome.webRequest.onBeforeRequest.addListener(
         : "mp4";
       const kind = meta ? meta.kind : mimeRaw.startsWith("audio/") ? "audio" : "video-only";
       const label = meta ? meta.label : `Stream ${itag}`;
-      const note = meta ? meta.note : kind === "audio" ? "Audio saja" : "Video saja (tanpa audio)";
+      const note = meta ? meta.note : kind === "audio" ? "Audio asli" : "Video saja (tanpa audio)";
 
       let bucket = capturedByTab.get(details.tabId);
       if (!bucket) {
@@ -288,13 +263,10 @@ async function fetchInnertubePlayer(videoId, clientConfig, clientIdHeader, visit
       racyCheckOk: true,
     }),
   });
-  if (!res.ok) {
-    return null;
-  }
+  if (!res.ok) return null;
   return res.json();
 }
 
-// Fallback executed inside an open youtube.com tab (native https://www.youtube.com Origin)
 async function fetchInnertubeFromYouTubeTab(videoId, visitorData) {
   const clients = [
     [
@@ -343,9 +315,7 @@ async function fetchInnertubeFromYouTubeTab(videoId, visitorData) {
           racyCheckOk: true,
         }),
       });
-      if (r.ok) {
-        out.push(await r.json());
-      }
+      if (r.ok) out.push(await r.json());
     } catch (_) {
       // continue
     }
@@ -417,7 +387,6 @@ function pickBestDirectStreams(rawList) {
     }
 
     if (s.kind === "audio") {
-      // Skip DRC duplicates if non-DRC exists, group by ext + approximate bitrate bucket
       const bucket = s.bitrate >= 115 ? "high" : s.bitrate >= 65 ? "mid" : "low";
       const key = `${s.ext}_${bucket}`;
       const existing = audioByKey.get(key);
@@ -478,9 +447,7 @@ function readYouTubePageMainWorld() {
     if (!resp && window.ytInitialPlayerResponse) {
       resp = window.ytInitialPlayerResponse;
     }
-    if (!resp || !resp.videoDetails) {
-      return { ok: false };
-    }
+    if (!resp || !resp.videoDetails) return { ok: false };
     const vd = resp.videoDetails;
     const sd = resp.streamingData || {};
     const thumbs = (vd.thumbnail && vd.thumbnail.thumbnails) || [];
@@ -527,7 +494,7 @@ async function inspectDirectlyZeroServer(rawUrl, tabId) {
         }
       }
     } catch (_) {
-      // Tab might not be a YouTube page; continue via Innertube if videoId exists
+      // ignore if tab is not YouTube
     }
   }
 
@@ -548,7 +515,6 @@ async function inspectDirectlyZeroServer(rawUrl, tabId) {
     }
   }
 
-  // Query ANDROID (progressive Video+Audio MP4 HTTP 200) + VISIONOS (Audio M4A/Opus + 4K/1080p/720p Video HTTP 200)
   try {
     const visitor = await getVisitorData();
     const [androidResp, visionResp] = await Promise.all([
@@ -583,7 +549,6 @@ async function inspectDirectlyZeroServer(rawUrl, tabId) {
 
     let responses = [androidResp, visionResp].filter(Boolean);
 
-    // If background fetch was blocked, retry natively from the open youtube.com tab origin
     if (!responses.length && typeof tabId === "number") {
       try {
         const tabRes = await chrome.scripting.executeScript({
@@ -645,7 +610,6 @@ async function inspectDirectlyZeroServer(rawUrl, tabId) {
     }
   }
 
-  // Merge any live captured streams from tab
   if (typeof tabId === "number") {
     const captured = capturedByTab.get(tabId);
     if (captured && captured.streams) {
@@ -677,88 +641,6 @@ async function inspectDirectlyZeroServer(rawUrl, tabId) {
   };
 }
 
-function detectTargetAddressSpace(baseUrl) {
-  try {
-    const host = new URL(baseUrl).hostname.toLowerCase();
-    if (host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]") {
-      return "loopback";
-    }
-    if (
-      /^10\.\d+\.\d+\.\d+$/.test(host) ||
-      /^192\.168\.\d+\.\d+$/.test(host) ||
-      /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(host)
-    ) {
-      return "local";
-    }
-  } catch (_) {
-    // ignore
-  }
-  return null;
-}
-
-async function proxyBackendRequest(path, options = {}) {
-  const { apiBase, clientId } = await getConfig();
-  const base = options.apiBase ? normalizeApiBase(options.apiBase) : apiBase;
-  const controller = new AbortController();
-  const timeoutMs = options.timeoutMs || 45000;
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const headers = {
-      "X-Marco-Client": clientId,
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-    };
-    const fetchOpts = {
-      method: options.method || "GET",
-      headers,
-      body: options.body ? JSON.stringify(options.body) : undefined,
-      signal: controller.signal,
-    };
-    const addrSpace = detectTargetAddressSpace(base);
-    if (addrSpace) fetchOpts.targetAddressSpace = addrSpace;
-
-    let res;
-    try {
-      res = await fetch(`${base}${path}`, fetchOpts);
-    } catch (firstErr) {
-      if (addrSpace && firstErr && firstErr.name !== "AbortError") {
-        delete fetchOpts.targetAddressSpace;
-        res = await fetch(`${base}${path}`, fetchOpts);
-      } else {
-        throw firstErr;
-      }
-    }
-    const text = await res.text();
-    let data = null;
-    try {
-      data = text ? JSON.parse(text) : null;
-    } catch (_) {
-      data = { raw: text };
-    }
-    if (!res.ok) {
-      return {
-        ok: false,
-        status: res.status,
-        error: (data && data.detail) || `Server mengembalikan HTTP ${res.status}`,
-      };
-    }
-    return { ok: true, status: res.status, data, apiBase: base, clientId };
-  } catch (err) {
-    const isAbort = err && err.name === "AbortError";
-    return {
-      ok: false,
-      status: 0,
-      error: isAbort
-        ? "Waktu koneksi ke server Marco Tube habis."
-        : "Server Marco Tube tidak aktif atau tidak dapat dijangkau.",
-      apiBase: base,
-      clientId,
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
     try {
@@ -767,32 +649,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return;
       }
 
-      if (msg.type === "GET_CONFIG") {
-        const cfg = await getConfig();
-        sendResponse({ ok: true, ...cfg });
-        return;
-      }
-
-      if (msg.type === "SET_API_BASE") {
-        const apiBase = normalizeApiBase(msg.apiBase);
-        await chrome.storage.local.set({ mt_api_base: apiBase, mt_server_enabled: true });
-        const check = await proxyBackendRequest("/api/health", { apiBase, timeoutMs: 6000 });
-        sendResponse({ ...check, apiBase });
-        return;
-      }
-
-      if (msg.type === "API_REQUEST") {
-        const res = await proxyBackendRequest(msg.path, {
-          method: msg.method || "GET",
-          body: msg.body,
-          apiBase: msg.apiBase,
-          timeoutMs: msg.timeoutMs,
-        });
-        sendResponse(res);
-        return;
-      }
-
-      if (msg.type === "INSPECT_TAB_DIRECT" || msg.type === "INSPECT_BROWSER_DIRECT") {
+      if (msg.type === "INSPECT_BROWSER_DIRECT" || msg.type === "INSPECT_TAB_DIRECT") {
         const tabId = msg.tabId ?? (sender.tab && sender.tab.id);
         const url = msg.url || (sender.tab && sender.tab.url) || "";
         const res = await inspectDirectlyZeroServer(url, tabId);
@@ -811,18 +668,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           const ext = String(msg.ext || "mp4").replace(/[^a-z0-9]/gi, "").toLowerCase() || "mp4";
           const stem = sanitizeFilename(msg.filename);
           opts.filename = stem.toLowerCase().endsWith(`.${ext}`) ? stem : `${stem}.${ext}`;
-        }
-        const downloadId = await chrome.downloads.download(opts);
-        sendResponse({ ok: true, downloadId });
-        return;
-      }
-
-      if (msg.type === "DOWNLOAD_BACKEND_FILE") {
-        const { apiBase, clientId } = await getConfig();
-        const fileUrl = `${apiBase}/api/downloads/${encodeURIComponent(msg.jobId)}/file?client_id=${encodeURIComponent(clientId)}`;
-        const opts = { url: fileUrl, saveAs: false };
-        if (msg.filename) {
-          opts.filename = sanitizeFilename(msg.filename, 140);
         }
         const downloadId = await chrome.downloads.download(opts);
         sendResponse({ ok: true, downloadId });

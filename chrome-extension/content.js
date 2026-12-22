@@ -34,30 +34,6 @@
     pop.style.top = `${Math.max(12, top)}px`;
   }
 
-  async function pollServerJob(jobId, statusBtn) {
-    const res = await sendMsg({ type: "API_REQUEST", path: `/api/downloads/${encodeURIComponent(jobId)}` });
-    if (!res.ok || !res.data) {
-      statusBtn.textContent = "Cek popup";
-      statusBtn.disabled = false;
-      return;
-    }
-    const job = res.data;
-    if (job.status === "completed") {
-      statusBtn.textContent = "Selesai";
-      statusBtn.disabled = false;
-      await sendMsg({ type: "DOWNLOAD_BACKEND_FILE", jobId: job.job_id, filename: job.filename });
-      return;
-    }
-    if (job.status === "failed" || job.status === "cancelled") {
-      statusBtn.textContent = "Gagal";
-      statusBtn.disabled = false;
-      return;
-    }
-    const pct = job.progress > 0 ? `${Math.round(job.progress)}%` : "...";
-    statusBtn.textContent = pct;
-    setTimeout(() => pollServerJob(jobId, statusBtn), 1100);
-  }
-
   async function openPopover(anchor) {
     const existing = document.getElementById(POPOVER_ID);
     if (existing) {
@@ -78,10 +54,7 @@
     ring.className = "mt-ext-ring";
     const titleText = document.createElement("span");
     titleText.textContent = "Marco Tube";
-    const badge = document.createElement("span");
-    badge.className = "mt-ext-pop-badge";
-    badge.textContent = "Memeriksa...";
-    titleWrap.append(ring, titleText, badge);
+    titleWrap.append(ring, titleText);
 
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
@@ -103,80 +76,6 @@
     document.body.appendChild(pop);
     positionPopover(pop, anchor);
 
-    // Only check optional server if user explicitly configured one before
-    const cfg = await sendMsg({ type: "GET_CONFIG" });
-    if (cfg.ok && cfg.serverEnabled) {
-      const health = await sendMsg({ type: "API_REQUEST", path: "/api/health", timeoutMs: 2000 });
-      if (health.ok && health.data && health.data.status === "ok") {
-        badge.textContent = "Server 4K & MP3";
-        const inspected = await sendMsg({
-          type: "API_REQUEST",
-          path: "/api/inspect",
-          method: "POST",
-          body: { url: window.location.href },
-        });
-        if (inspected.ok && inspected.data) {
-          body.innerHTML = "";
-          const video = inspected.data;
-          const picks = [
-            ...(video.video_formats || []).slice(0, 4),
-            ...(video.audio_formats || []).slice(0, 2),
-          ];
-          for (const fmt of picks) {
-            const row = document.createElement("div");
-            row.className = "mt-ext-pop-row";
-
-            const meta = document.createElement("div");
-            meta.className = "mt-ext-pop-fmt";
-            const strong = document.createElement("strong");
-            strong.textContent = `${(fmt.ext || "mp4").toUpperCase()} ${fmt.label}`;
-            const sub = document.createElement("span");
-            const parts = [];
-            if (fmt.fps >= 50) parts.push(`${fmt.fps} fps`);
-            if (fmt.size_text) parts.push(fmt.size_text);
-            sub.textContent = parts.join(" · ");
-            meta.append(strong, sub);
-
-            const dlBtn = document.createElement("button");
-            dlBtn.type = "button";
-            dlBtn.className = "mt-ext-pop-dl";
-            dlBtn.textContent = "Download";
-            dlBtn.addEventListener("click", async () => {
-              dlBtn.disabled = true;
-              dlBtn.textContent = "Mulai...";
-              const started = await sendMsg({
-                type: "API_REQUEST",
-                path: "/api/downloads",
-                method: "POST",
-                body: {
-                  url: video.url,
-                  title: video.title,
-                  thumbnail: video.thumbnail,
-                  kind: fmt.kind,
-                  quality_label: fmt.short_label || fmt.label,
-                  ext: fmt.ext,
-                  yt_format: fmt.yt_format,
-                  bitrate: fmt.bitrate || null,
-                },
-              });
-              if (!started.ok || !started.data) {
-                dlBtn.disabled = false;
-                dlBtn.textContent = "Gagal";
-                return;
-              }
-              pollServerJob(started.data.job_id, dlBtn);
-            });
-
-            row.append(meta, dlBtn);
-            body.appendChild(row);
-          }
-          return;
-        }
-      }
-    }
-
-    // Default zero-server Browser langsung mode
-    badge.textContent = "Browser langsung";
     const direct = await sendMsg({ type: "INSPECT_BROWSER_DIRECT", url: window.location.href });
     body.innerHTML = "";
 
