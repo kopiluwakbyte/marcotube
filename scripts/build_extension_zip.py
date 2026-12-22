@@ -8,7 +8,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXT_DIR = ROOT / "chrome-extension"
 OUT_ZIP = ROOT / "docs" / "marco-tube-chrome-extension.zip"
-ARCHIVE_PREFIX = "marco-tube-chrome-extension"
 
 ALLOWED_FILES = [
     "manifest.json",
@@ -34,7 +33,9 @@ def main() -> None:
             src = EXT_DIR / rel
             if not src.is_file():
                 raise FileNotFoundError(f"Missing extension file: {src}")
-            zf.write(src, f"{ARCHIVE_PREFIX}/{rel}")
+            # Place manifest.json directly at the zip root so Windows "Extract All..."
+            # creates a single folder ready for Chrome "Load unpacked" without double-nesting.
+            zf.write(src, rel)
 
     with zipfile.ZipFile(OUT_ZIP, "r") as zf:
         bad = zf.testzip()
