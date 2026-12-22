@@ -119,16 +119,34 @@
       dlBtn.className = "mt-ext-pop-dl";
       dlBtn.textContent = "Download";
       dlBtn.addEventListener("click", async () => {
+        const jobId = `yt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         dlBtn.disabled = true;
-        dlBtn.textContent = "Simpan...";
+        dlBtn.textContent = "0%";
+
+        let polling = true;
+        const poll = async () => {
+          if (!polling) return;
+          const st = await sendMsg({ type: "GET_JOB_STATUS", jobId });
+          if (!polling) return;
+          if (st.ok && st.state) {
+            if (st.state.status === "downloading") dlBtn.textContent = `${st.state.pct || 0}%`;
+            else if (st.state.status === "saving") dlBtn.textContent = "Simpan...";
+          }
+          if (polling) setTimeout(poll, 300);
+        };
+        setTimeout(poll, 300);
+
         const res = await sendMsg({
           type: "DOWNLOAD_URL",
+          jobId,
           url: s.url,
           filename: `${direct.video.title} [${s.label}]`,
           ext: s.ext,
+          sizeBytes: s.size_bytes || null,
         });
+        polling = false;
         dlBtn.disabled = false;
-        dlBtn.textContent = res.ok ? "Dimulai" : "Gagal";
+        dlBtn.textContent = res.ok ? "Selesai" : "Gagal";
       });
 
       row.append(meta, dlBtn);

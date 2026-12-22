@@ -13,6 +13,8 @@ ALLOWED_FILES = [
     "manifest.json",
     "rules.json",
     "background.js",
+    "offscreen.html",
+    "offscreen.js",
     "content.js",
     "content.css",
     "popup.html",

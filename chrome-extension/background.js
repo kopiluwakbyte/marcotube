@@ -1,38 +1,13 @@
-const ITAG_INFO = {
-  18: { label: "360p", kind: "progressive", ext: "mp4", note: "Video + Audio · Siap putar" },
-  22: { label: "720p (HD)", kind: "progressive", ext: "mp4", note: "Video + Audio · Siap putar" },
-  134: { label: "360p", kind: "video-only", ext: "mp4", note: "Video saja (tanpa audio)" },
-  135: { label: "480p", kind: "video-only", ext: "mp4", note: "Video saja (tanpa audio)" },
-  136: { label: "720p (HD)", kind: "video-only", ext: "mp4", note: "Video saja (tanpa audio)" },
-  137: { label: "1080p (Full HD)", kind: "video-only", ext: "mp4", note: "Video saja (tanpa audio)" },
-  139: { label: "M4A 48 kbps", kind: "audio", ext: "m4a", note: "AAC · Audio hemat" },
-  140: { label: "M4A 128 kbps", kind: "audio", ext: "m4a", note: "AAC · Audio asli" },
-  141: { label: "M4A 256 kbps", kind: "audio", ext: "m4a", note: "AAC · Audio tinggi" },
-  243: { label: "360p", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
-  244: { label: "480p", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
-  247: { label: "720p (HD)", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
-  248: { label: "1080p (Full HD)", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
-  249: { label: "WebM 50 kbps", kind: "audio", ext: "webm", note: "Opus · Audio asli" },
-  250: { label: "WebM 70 kbps", kind: "audio", ext: "webm", note: "Opus · Audio asli" },
-  251: { label: "WebM 160 kbps", kind: "audio", ext: "webm", note: "Opus · Audio terbaik" },
-  271: { label: "1440p (2K)", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
-  298: { label: "720p 60fps", kind: "video-only", ext: "mp4", note: "H.264 · Video saja (tanpa audio)" },
-  299: { label: "1080p 60fps", kind: "video-only", ext: "mp4", note: "H.264 · Video saja (tanpa audio)" },
-  302: { label: "720p 60fps", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
-  303: { label: "1080p 60fps", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
-  308: { label: "1440p 60fps", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
-  313: { label: "2160p (4K)", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
-  315: { label: "2160p 60fps (4K)", kind: "video-only", ext: "webm", note: "VP9 · Video saja (tanpa audio)" },
-  397: { label: "480p", kind: "video-only", ext: "mp4", note: "AV1 · Video saja (tanpa audio)" },
-  398: { label: "720p (HD)", kind: "video-only", ext: "mp4", note: "AV1 · Video saja (tanpa audio)" },
-  399: { label: "1080p (Full HD)", kind: "video-only", ext: "mp4", note: "AV1 · Video saja (tanpa audio)" },
-  400: { label: "1440p (2K)", kind: "video-only", ext: "mp4", note: "AV1 · Video saja (tanpa audio)" },
-  401: { label: "2160p (4K)", kind: "video-only", ext: "mp4", note: "AV1 · Video saja (tanpa audio)" },
-};
+const MAX_BLOB_BYTES = 500 * 1024 * 1024; // 500 MB safety cap for in-memory Blob assembly
 
-const capturedByTab = new Map();
 let cachedVisitorData = { value: "", expiresAt: 0 };
 let dnrReady = false;
+let creatingOffscreen = null;
+
+// Map<chromeDownloadId, blobUrl>
+const blobUrlsByDownloadId = new Map();
+// Map<jobId, { status, pct, error }>
+const jobStates = new Map();
 
 async function ensureYouTubeOriginRule() {
   if (dnrReady || !chrome.declarativeNetRequest || !chrome.declarativeNetRequest.updateDynamicRules) {
@@ -69,12 +44,57 @@ async function ensureYouTubeOriginRule() {
   }
 }
 
+async function ensureOffscreenDocument() {
+  if (chrome.runtime.getContexts) {
+    const existing = await chrome.runtime.getContexts({
+      contextTypes: ["OFFSCREEN_DOCUMENT"],
+    });
+    if (existing.length > 0) return;
+  }
+  if (creatingOffscreen) {
+    await creatingOffscreen;
+    return;
+  }
+  creatingOffscreen = chrome.offscreen
+    .createDocument({
+      url: "offscreen.html",
+      reasons: ["BLOBS"],
+      justification: "Download chunked YouTube media streams reliably into Blob files",
+    })
+    .catch((err) => {
+      // Ignore if already exists in older Chrome without getContexts
+      if (!String(err && err.message).includes("Only a single offscreen")) {
+        throw err;
+      }
+    })
+    .finally(() => {
+      creatingOffscreen = null;
+    });
+  await creatingOffscreen;
+}
+
 chrome.runtime.onInstalled.addListener(() => {
   ensureYouTubeOriginRule();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   ensureYouTubeOriginRule();
+});
+
+chrome.downloads.onChanged.addListener((delta) => {
+  if (!delta || typeof delta.id !== "number") return;
+  const stateVal = delta.state && delta.state.current;
+  if (stateVal === "complete" || stateVal === "interrupted") {
+    const blobUrl = blobUrlsByDownloadId.get(delta.id);
+    if (blobUrl) {
+      blobUrlsByDownloadId.delete(delta.id);
+      chrome.runtime.sendMessage({
+        target: "offscreen",
+        type: "OFFSCREEN_REVOKE",
+        blobUrl,
+      }).catch(() => {});
+    }
+  }
 });
 
 function sanitizeFilename(name, maxLen = 110) {
@@ -88,6 +108,12 @@ function sanitizeFilename(name, maxLen = 110) {
     clean = clean.slice(0, maxLen).trim().replace(/\.+$/, "");
   }
   return clean;
+}
+
+function buildFinalFilename(rawName, ext) {
+  const cleanExt = String(ext || "mp4").replace(/[^a-z0-9]/gi, "").toLowerCase() || "mp4";
+  const stem = sanitizeFilename(rawName || "video");
+  return stem.toLowerCase().endsWith(`.${cleanExt}`) ? stem : `${stem}.${cleanExt}`;
 }
 
 function formatBytes(bytes) {
@@ -145,76 +171,6 @@ function resolutionLabel(height, fps) {
   if (fps >= 50) return `${base} ${fps}fps`;
   return base;
 }
-
-chrome.webRequest.onBeforeRequest.addListener(
-  (details) => {
-    if (details.tabId < 0 || !details.url) return;
-    try {
-      const u = new URL(details.url);
-      if (u.searchParams.get("ump") === "1" || u.searchParams.get("sabr") === "1") return;
-      const itag = Number(u.searchParams.get("itag") || "0");
-      if (!itag) return;
-      const mimeRaw = u.searchParams.get("mime") || "";
-      const clen = Number(u.searchParams.get("clen") || "0");
-
-      const cleanUrl = new URL(details.url);
-      for (const key of ["range", "rn", "rbuf", "alr", "cver", "ump", "srfvp"]) {
-        cleanUrl.searchParams.delete(key);
-      }
-
-      const meta = ITAG_INFO[itag] || null;
-      const ext = meta
-        ? meta.ext
-        : mimeRaw.includes("mp4")
-        ? mimeRaw.startsWith("audio/")
-          ? "m4a"
-          : "mp4"
-        : mimeRaw.includes("webm")
-        ? "webm"
-        : "mp4";
-      const kind = meta ? meta.kind : mimeRaw.startsWith("audio/") ? "audio" : "video-only";
-      const label = meta ? meta.label : `Stream ${itag}`;
-      const note = meta ? meta.note : kind === "audio" ? "Audio asli" : "Video saja (tanpa audio)";
-
-      let bucket = capturedByTab.get(details.tabId);
-      if (!bucket) {
-        bucket = { videoId: "", streams: new Map() };
-        capturedByTab.set(details.tabId, bucket);
-      }
-      bucket.streams.set(itag, {
-        id: `cap_${itag}`,
-        itag,
-        label,
-        kind,
-        ext,
-        note,
-        size_bytes: clen || null,
-        size_text: formatBytes(clen),
-        url: cleanUrl.toString(),
-        source: "captured",
-      });
-    } catch (_) {
-      // ignore
-    }
-  },
-  { urls: ["https://*.googlevideo.com/videoplayback*"] }
-);
-
-chrome.tabs.onRemoved.addListener((tabId) => {
-  capturedByTab.delete(tabId);
-});
-
-chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
-  if (changeInfo.url) {
-    const vid = extractVideoIdFromInput(changeInfo.url);
-    const prev = capturedByTab.get(tabId);
-    if (prev && prev.videoId && vid && prev.videoId !== vid) {
-      capturedByTab.set(tabId, { videoId: vid, streams: new Map() });
-    } else if (prev && !prev.videoId && vid) {
-      prev.videoId = vid;
-    }
-  }
-});
 
 async function getVisitorData() {
   const now = Date.now();
@@ -437,7 +393,7 @@ function pickBestDirectStreams(rawList) {
   return { progressive, audio, videoOnly };
 }
 
-function readYouTubePageMainWorld() {
+function readYouTubeMetaMainWorld() {
   try {
     const player = document.getElementById("movie_player");
     let resp = null;
@@ -449,16 +405,8 @@ function readYouTubePageMainWorld() {
     }
     if (!resp || !resp.videoDetails) return { ok: false };
     const vd = resp.videoDetails;
-    const sd = resp.streamingData || {};
     const thumbs = (vd.thumbnail && vd.thumbnail.thumbnails) || [];
     const bestThumb = thumbs.length ? thumbs[thumbs.length - 1].url : "";
-    const rawStreams = [];
-    for (const f of sd.formats || []) {
-      if (f && f.url) rawStreams.push({ ...f, _prog: true });
-    }
-    for (const f of sd.adaptiveFormats || []) {
-      if (f && f.url) rawStreams.push({ ...f, _prog: false });
-    }
     return {
       ok: true,
       video: {
@@ -469,7 +417,6 @@ function readYouTubePageMainWorld() {
         duration: Number(vd.lengthSeconds || 0),
         thumbnail: bestThumb,
       },
-      rawStreams,
     };
   } catch (_) {
     return { ok: false };
@@ -478,19 +425,19 @@ function readYouTubePageMainWorld() {
 
 async function inspectDirectlyZeroServer(rawUrl, tabId) {
   let videoId = extractVideoIdFromInput(rawUrl);
-  let pageData = null;
+  let videoMeta = null;
 
   if (typeof tabId === "number") {
     try {
       const results = await chrome.scripting.executeScript({
         target: { tabId },
         world: "MAIN",
-        func: readYouTubePageMainWorld,
+        func: readYouTubeMetaMainWorld,
       });
       if (results && results[0] && results[0].result && results[0].result.ok) {
-        pageData = results[0].result;
-        if (!videoId && pageData.video && pageData.video.id) {
-          videoId = pageData.video.id;
+        videoMeta = results[0].result.video;
+        if (!videoId && videoMeta && videoMeta.id) {
+          videoId = videoMeta.id;
         }
       }
     } catch (_) {
@@ -505,15 +452,7 @@ async function inspectDirectlyZeroServer(rawUrl, tabId) {
     };
   }
 
-  let videoMeta = pageData ? pageData.video : null;
   const collected = [];
-
-  if (pageData && pageData.rawStreams) {
-    for (const f of pageData.rawStreams) {
-      const norm = normalizeStreamFormat(f, Boolean(f._prog));
-      if (norm) collected.push(norm);
-    }
-  }
 
   try {
     const visitor = await getVisitorData();
@@ -602,21 +541,10 @@ async function inspectDirectlyZeroServer(rawUrl, tabId) {
       }
     }
   } catch (err) {
-    if (!collected.length) {
-      return {
-        ok: false,
-        error: err && err.message ? err.message : "Gagal membaca stream langsung dari YouTube.",
-      };
-    }
-  }
-
-  if (typeof tabId === "number") {
-    const captured = capturedByTab.get(tabId);
-    if (captured && captured.streams) {
-      for (const s of captured.streams.values()) {
-        collected.push(s);
-      }
-    }
+    return {
+      ok: false,
+      error: err && err.message ? err.message : "Gagal membaca stream langsung dari YouTube.",
+    };
   }
 
   if (!videoMeta) {
@@ -641,14 +569,70 @@ async function inspectDirectlyZeroServer(rawUrl, tabId) {
   };
 }
 
+async function downloadStreamChunked({ jobId, url, filename, ext, sizeBytes }) {
+  const finalFilename = buildFinalFilename(filename, ext);
+  const knownBytes = Number(sizeBytes || 0);
+
+  // For massive files > 500 MB, stream directly via Chrome downloads to avoid high RAM usage
+  if (knownBytes > MAX_BLOB_BYTES) {
+    const downloadId = await chrome.downloads.download({
+      url,
+      filename: finalFilename,
+      saveAs: false,
+    });
+    jobStates.set(jobId, { status: "completed", pct: 100, error: "" });
+    return { ok: true, downloadId, jobId };
+  }
+
+  jobStates.set(jobId, { status: "downloading", pct: 1, error: "" });
+  await ensureOffscreenDocument();
+
+  const offRes = await chrome.runtime.sendMessage({
+    target: "offscreen",
+    type: "OFFSCREEN_DOWNLOAD",
+    jobId,
+    url,
+    ext,
+    sizeBytes: knownBytes || null,
+  });
+
+  if (!offRes || !offRes.ok || !offRes.blobUrl) {
+    const errMsg = (offRes && offRes.error) || "Gagal download potongan media dari YouTube.";
+    jobStates.set(jobId, { status: "failed", pct: 0, error: errMsg });
+    return { ok: false, error: errMsg, jobId };
+  }
+
+  const downloadId = await chrome.downloads.download({
+    url: offRes.blobUrl,
+    filename: finalFilename,
+    saveAs: false,
+  });
+
+  blobUrlsByDownloadId.set(downloadId, offRes.blobUrl);
+  jobStates.set(jobId, { status: "completed", pct: 100, error: "" });
+  return { ok: true, downloadId, jobId };
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || !msg.type || msg.target === "offscreen") return;
+
+  if (msg.type === "OFFSCREEN_PROGRESS") {
+    jobStates.set(msg.jobId, {
+      status: msg.status,
+      pct: msg.pct || 0,
+      error: msg.error || "",
+    });
+    return false;
+  }
+
+  if (msg.type === "GET_JOB_STATUS") {
+    const st = jobStates.get(msg.jobId) || null;
+    sendResponse({ ok: true, state: st });
+    return false;
+  }
+
   (async () => {
     try {
-      if (!msg || !msg.type) {
-        sendResponse({ ok: false, error: "Pesan tidak valid." });
-        return;
-      }
-
       if (msg.type === "INSPECT_BROWSER_DIRECT" || msg.type === "INSPECT_TAB_DIRECT") {
         const tabId = msg.tabId ?? (sender.tab && sender.tab.id);
         const url = msg.url || (sender.tab && sender.tab.url) || "";
@@ -663,20 +647,24 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           sendResponse({ ok: false, error: "URL file kosong." });
           return;
         }
-        const opts = { url, saveAs: Boolean(msg.saveAs) };
-        if (msg.filename) {
-          const ext = String(msg.ext || "mp4").replace(/[^a-z0-9]/gi, "").toLowerCase() || "mp4";
-          const stem = sanitizeFilename(msg.filename);
-          opts.filename = stem.toLowerCase().endsWith(`.${ext}`) ? stem : `${stem}.${ext}`;
-        }
-        const downloadId = await chrome.downloads.download(opts);
-        sendResponse({ ok: true, downloadId });
+        const jobId = msg.jobId || `dl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const res = await downloadStreamChunked({
+          jobId,
+          url,
+          filename: msg.filename || "video",
+          ext: msg.ext || "mp4",
+          sizeBytes: msg.sizeBytes || null,
+        });
+        sendResponse(res);
         return;
       }
 
       sendResponse({ ok: false, error: `Aksi tidak dikenal: ${msg.type}` });
     } catch (err) {
-      sendResponse({ ok: false, error: err && err.message ? err.message : "Terjadi kesalahan internal ekstensi." });
+      sendResponse({
+        ok: false,
+        error: err && err.message ? err.message : "Terjadi kesalahan internal ekstensi.",
+      });
     }
   })();
   return true;

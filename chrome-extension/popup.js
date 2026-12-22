@@ -45,7 +45,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       el.toast.hidden = true;
-    }, 2600);
+    }, 2800);
   }
 
   function showError(msg) {
@@ -78,6 +78,52 @@
     el.bTabProgBtn.classList.toggle("is-active", state.browserTab === "progressive");
     el.bTabAudioBtn.classList.toggle("is-active", state.browserTab === "audio");
     el.bTabVideoBtn.classList.toggle("is-active", state.browserTab === "videoOnly");
+  }
+
+  async function startChunkedDownload(btn, title, s) {
+    const jobId = `pop_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    btn.disabled = true;
+    btn.textContent = "0%";
+    showError("");
+
+    let polling = true;
+    const poll = async () => {
+      if (!polling) return;
+      const st = await sendMsg({ type: "GET_JOB_STATUS", jobId });
+      if (!polling) return;
+      if (st.ok && st.state) {
+        if (st.state.status === "downloading") {
+          btn.textContent = `${st.state.pct || 0}%`;
+        } else if (st.state.status === "saving") {
+          btn.textContent = "Simpan...";
+        }
+      }
+      if (polling) setTimeout(poll, 280);
+    };
+    setTimeout(poll, 280);
+
+    const res = await sendMsg({
+      type: "DOWNLOAD_URL",
+      jobId,
+      url: s.url,
+      filename: `${title} [${s.label}]`,
+      ext: s.ext,
+      sizeBytes: s.size_bytes || null,
+    });
+
+    polling = false;
+    btn.disabled = false;
+
+    if (res.ok) {
+      btn.textContent = "Selesai";
+      showToast(`Tersimpan ke Downloads: ${s.label}`);
+      setTimeout(() => {
+        if (btn.isConnected && !btn.disabled) btn.textContent = "Download";
+      }, 2500);
+    } else {
+      btn.textContent = "Download";
+      showError(res.error || "Gagal memulai download.");
+    }
   }
 
   function renderFormats() {
@@ -130,19 +176,7 @@
       btn.type = "button";
       btn.className = "pill-btn pill-btn--primary pill-btn--sm";
       btn.textContent = "Download";
-      btn.addEventListener("click", async () => {
-        const res = await sendMsg({
-          type: "DOWNLOAD_URL",
-          url: s.url,
-          filename: `${data.video.title} [${s.label}]`,
-          ext: s.ext,
-        });
-        if (res.ok) {
-          showToast(`Download dimulai: ${s.label}`);
-        } else {
-          showError(res.error || "Gagal memulai download.");
-        }
-      });
+      btn.addEventListener("click", () => startChunkedDownload(btn, data.video.title, s));
 
       row.append(info, btn);
       el.formatList.appendChild(row);
